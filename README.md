@@ -1,6 +1,64 @@
 # Pokhara City Explorer
 
-Open **Pokhara.html** directly in a browser with WebGL 2 and hardware acceleration enabled. Everything required for play is inside this file. No server, downloads or account are needed.
+Explore Pokhara in 3D on foot, by bicycle or by electric scooter. Start at Lakeside, customize your character and use the map to visit streets, shops and landmarks.
+
+## Play offline
+
+1. [Download Pokhara.html](https://github.com/milandahal1000/pokhara/raw/refs/heads/main/Pokhara.html) (about 73 MiB). If the browser displays code, save the page as `Pokhara.html`.
+2. Open the saved file in a browser with WebGL 2 and hardware acceleration enabled.
+3. Wait for the Lakeside promenade to appear. Press **W** to walk or **M** to open the map.
+
+The file includes the game, Three.js, map data and textures. You can copy it to another computer and play without an internet connection, server or account.
+
+## Run from source
+
+Use this option to edit the game and see your changes in the browser. You need [Python 3](https://www.python.org/downloads/) for the local server and [Git](https://git-scm.com/downloads) if you want to clone the repository. The repository includes all runtime dependencies. You can skip `npm install` and map generation.
+
+### 1. Get the project
+
+Open a terminal in the folder where you want to keep the project. Clone the repository and enter its directory.
+
+```sh
+git clone https://github.com/milandahal1000/pokhara.git
+cd pokhara
+```
+
+Alternatively, select **Code → Download ZIP** on GitHub, extract the archive and open a terminal in the extracted `pokhara-main` folder. You should see `index.html`, `main.js`, `assets/`, `data/` and `vendor/` together.
+
+### 2. Start the local server
+
+Run the command for your operating system from the project folder.
+
+**Linux or macOS**
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+**Windows PowerShell or Command Prompt**
+
+```powershell
+py -3 -m http.server 8080 --bind 127.0.0.1
+```
+
+If Windows cannot find `py`, use `python` in place of `py -3` with Python 3 installed.
+
+### 3. Open the game
+
+Keep the terminal open and visit **[http://127.0.0.1:8080/](http://127.0.0.1:8080/)** on the same computer. The server loads `index.html` and the source files. Try **M → Street food → Momo Cart → Visit** to check map travel.
+
+Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the terminal to stop the server. To play again, return to the project folder and repeat steps 2 and 3.
+
+## Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| The terminal says the address is already in use | Replace `8080` with `8081` in the server command and open [http://127.0.0.1:8081/](http://127.0.0.1:8081/). |
+| The browser shows a directory listing or missing files | Stop the server and restart it from the folder containing `index.html`. If you downloaded a ZIP, extract it first. |
+| Edits do not appear | Use the local server URL. Opening `index.html` directly redirects to the last standalone build. Hard-refresh with **Ctrl+Shift+R** or **Cmd+Shift+R**. |
+| The game reports a WebGL error or runs slowly | Enable hardware acceleration, restart the browser and check that WebGL 2 is available. Try a smaller window to reduce the rendering load. |
+
+## Controls
 
 | Action | Desktop | Touch |
 | --- | --- | --- |
@@ -38,11 +96,24 @@ The game covers all 33 wards inside the mapped Pokhara municipal boundary. It in
 - [Artwork, texture credits and prompts](assets/README.md)
 - [Three.js r180 license](vendor/THREE-LICENSE.txt)
 
-## Development
+## Test and rebuild the offline game
 
-To run the source files locally, start `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open [Pokhara on localhost](http://127.0.0.1:8080/). Run the map, search, destination, terrain, building, collision and animation checks with `node check.mjs`. To rebuild the offline file with Node.js and esbuild on your PATH, run this from the project directory.
+These steps are optional. Install [Node.js](https://nodejs.org/) with npm and npx. The commands below were tested with Node.js 26.13.0. Run them in the project folder.
+
+### Run the checks
 
 ```sh
-esbuild main.js --bundle --minify | node build.mjs
+node check.mjs
 ```
-# pokhara
+
+The checks cover map search, travel, buildings, terrain, collisions, traffic, boats, gliders, jumping and riding. A successful run ends with `passed.`
+
+### Build Pokhara.html
+
+After changing the source, styles, textures or data, run this command to replace the standalone `Pokhara.html` with a fresh build. The first run needs internet access to download esbuild.
+
+```sh
+npx --yes esbuild@0.28.2 main.js --bundle --minify | node build.mjs
+```
+
+Open the rebuilt file directly to verify it works with the server stopped. If you want to replace the bundled OpenStreetMap or elevation data, follow [Refreshing the data](data/README.md#refreshing-the-data) before testing and rebuilding.
