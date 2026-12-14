@@ -1,14 +1,14 @@
 # Pokhara City Explorer
 
-Explore Pokhara in 3D on foot, by bicycle or by electric scooter. Start at Lakeside, customize your character and use the map to visit streets, shops and landmarks.
+Explore Pokhara in 3D on foot, by bicycle or electric scooter, or in a rowboat on Phewa Lake. Start at Lakeside, customize your character and use the map to visit streets, shops and landmarks.
 
 ## Play offline
 
-1. [Download Pokhara.html](https://github.com/milandahal1000/pokhara/raw/refs/heads/main/Pokhara.html) (about 73 MiB). If the browser displays code, save the page as `Pokhara.html`.
+1. [Download Pokhara.html](https://github.com/milandahal1000/pokhara/raw/refs/heads/main/Pokhara.html) (about 82 MiB). If the browser displays code, save the page as `Pokhara.html`.
 2. Open the saved file in a browser with WebGL 2 and hardware acceleration enabled.
-3. Wait for the Lakeside promenade to appear. Press **W** to walk or **M** to open the map.
+3. Wait for the Lakeside promenade to appear. Press **W** to walk, **B** to board a boat or **M** to open the map.
 
-The file includes the game, Three.js, map data and textures. You can copy it to another computer and play without an internet connection, server or account.
+The file includes the game, Three.js, map data, textures and sound recordings. You can copy it to another computer and play without an internet connection, server or account.
 
 ## Run from source
 
@@ -23,7 +23,7 @@ git clone https://github.com/milandahal1000/pokhara.git
 cd pokhara
 ```
 
-Alternatively, select **Code → Download ZIP** on GitHub, extract the archive and open a terminal in the extracted `pokhara-main` folder. You should see `index.html`, `main.js`, `assets/`, `data/` and `vendor/` together.
+Alternatively, select **Code → Download ZIP** on GitHub, extract the archive and open a terminal in the extracted `pokhara-main` folder. You should see `index.html`, `main.js`, `src/`, `assets/`, `data/` and `vendor/` together.
 
 ### 2. Start the local server
 
@@ -56,7 +56,7 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 | The terminal says the address is already in use | Replace `8080` with `8081` in the server command and open [http://127.0.0.1:8081/](http://127.0.0.1:8081/). |
 | The browser shows a directory listing or missing files | Stop the server and restart it from the folder containing `index.html`. If you downloaded a ZIP, extract it first. |
 | Edits do not appear | Use the local server URL. Opening `index.html` directly redirects to the last standalone build. Hard-refresh with **Ctrl+Shift+R** or **Cmd+Shift+R**. |
-| The game reports a WebGL error or runs slowly | Enable hardware acceleration, restart the browser and check that WebGL 2 is available. Try a smaller window to reduce the rendering load. |
+| The game reports a WebGL error or runs slowly | Enable hardware acceleration, restart the browser and check that WebGL 2 is available. Press **G**, select **Low**, then choose **Resume**. A smaller window can help too. |
 
 ## Controls
 
@@ -65,6 +65,14 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 | Move relative to the camera | WASD or arrow keys | Left joystick |
 | Run or boost while riding | Hold Shift while moving | Toggle the runner button |
 | Jump on foot | Space | Up arrow button |
+| Walk from Lakeside onto the signed wooden boat dock | WASD or arrow keys | Joystick |
+| Board from the Lakeside dock | B | Board boat |
+| Board the nearest boat from the promenade | B | Board boat when shown |
+| Find the dock on the map | M → Lakeside Boat Dock | Map icon → Lakeside Boat Dock |
+| Return to the boarding spot | B or V | Return to dock |
+| Skip an arrival scene | Esc, Space or click | Tap the scene |
+| Graphics, weather and time | G or the sliders icon | Sliders icon |
+| Mute or unmute | Speaker icon | Speaker icon |
 | Cycle through bicycle, electric scooter and walking | V or Ride | Bike or scooter icon |
 | Accelerate, reverse and steer | W or S, A or D | Left joystick |
 | Brake while riding | Hold Space | Hold the brake button |
@@ -74,15 +82,37 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 | Travel | M or the minimap | Map icon or minimap |
 | Fullscreen | F or the corners icon | Corners icon when supported |
 
+The character editor saves changes in local browser storage when available. Drag the preview to rotate the character and use Reset to restore the original appearance.
+
+## Graphics, weather and time
+
+Press **G** or select the sliders near the speaker. Switch presets during play, even while riding or rowing. The same map and destinations are available on all three. Phones, coarse pointers and narrow windows start on **Low**. Other screens start on **Medium**. The browser saves your choices locally when storage is available.
+
+| Preset | Close detail | Building range | Surface texture limit | Sun shadows | Contact shadows | Lake reflections |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| Low | 75 m | 250 m | 1K | 1K | Off | Sky and mountain panorama |
+| Medium | 140 m | 450 m | 2K | 2K | Half resolution | 640 × 400 |
+| High | 250 m | 800 m | 4K | 4K | Three-quarter resolution | 1024 × 640 with nearby buildings |
+
+The distances are approximate because buildings load together in 100 m blocks. Higher settings also add more people, traffic, foliage, rain and waterfall spray. High loads a 4K asphalt map. Other surface textures retain their original resolution up to the preset limit. The renderer adjusts pixel density automatically when frame times change. High can use substantially more graphics memory.
+
+Choose **Clear**, **Cloudy** or **Rain**. Rain builds gradually, and wet roads dry after the shower. Drag **Time of day** to set the light and pause the clock. Check **Day & night cycle** to resume it. A full day takes 36 minutes of simulation time. Try Sarangkot at sunrise, Hallan Chowk after dark and the Lakeside promenade in the rain.
+
 ## Finding a destination
 
 Press **M** and type an English or Nepali name, street, category, ward or address. Try **फेवा ताल**, **Ward 19**, **Mahendra Cave**, **Begnas Lake**, **Tal Barahi Temple** or **Pokhara Shanti Stupa**. Choose a result to inspect its pin, then select **Visit**. When the place is a building or a lake, the game finds a nearby outdoor arrival point. Distances are straight-line distances to map points.
 
 Use **Shops** to find 3,948 shop records from the map data. Select a name or dot and choose **Visit**. Use **Street food** to find the three simulated Lakeside carts and search for momo, juice or chiya. Choose **All** to return to the full directory. Travel puts you back on foot.
 
-Drag to pan. Zoom in to see individual buildings, then select an outline for available names, coordinates, floors and heights. Unnamed footprints remain selectable. Clicking an unlabelled street travels there directly. The five shortcuts remain available, including Lakeside to return to the promenade.
+Drag to pan. Zoom in to see individual buildings, then select an outline for available names, coordinates, floors and heights. Unnamed footprints remain selectable. Clicking an unlabelled street travels there directly. The shortcuts include Lakeside, Devi's Falls, Tal Barahi Temple, Bindhyabasini Temple, World Peace Pagoda and Sarangkot. On small screens, swipe the shortcut row sideways.
 
-The character editor saves changes in local browser storage when available. Drag the preview to rotate the character and use Reset to restore the original appearance.
+Search **waterfall** for the seven waterfall stops or **temple** for mapped shrines. Visits to waterfalls and selected landmarks open with a 4.6-second camera sweep. Skip it at any time or turn on reduced motion in your operating system to disable these scenes.
+
+## Rowing and sound
+
+Choose **Lakeside** or search for **Fewa Lake**. Follow the **Phewa Lake BOATING** sign from the promenade onto the wooden Lakeside Boat Dock, then press **B** to board from either open side. You can also choose **Lakeside Boat Dock** on the map. The existing **B** shortcut still boards the nearest of 12 moored boats from the promenade. Hold **W** to row, **S** to reverse, **A** or **D** to turn, **Shift** to row faster and **Space** to brake. On touchscreens use the joystick, boost and brake. You can look around while coasting. The boat stays on Phewa Lake and stops short of the shore and islands. **Return to dock** takes you back to your boarding spot. To explore the island on foot, choose **Tal Barahi Temple** from the map.
+
+Audio starts after the first key press, click or tap. Listen for footsteps, birds, wind, conversations, passing vehicles, pedals, the scooter, oars, rain, temple bells and rushing water. The speaker button remembers your mute setting in this browser. The [sound recordings and credits](assets/audio/README.md) come from several locations and illustrate the scene.
 
 ## Exploring Pokhara
 
@@ -90,11 +120,29 @@ Start at Lakeside and drag left to face Phewa Lake. Look for reflections of the 
 
 ## Coverage
 
-The game covers all 33 wards inside the mapped Pokhara municipal boundary. It includes 140,829 building outlines and 15,932 searchable place, street and address records from OpenStreetMap. A feature may have multiple records. The source is incomplete, particularly for addresses, elevations of individual buildings and house details. Most building heights and exteriors are estimates. Tal Barahi Temple and World Peace Pagoda have dedicated models based on reference images. The terrain uses a smoothed elevation grid with a level promenade. The skyline, shop fronts, street furniture, parked cars, people and boats are artistic interpretations. Pedestrians follow short paths on the promenade and nearby sidewalks. Taxis and minibuses follow selected major roads and yield to the player. They are scenery. Traffic and street vendors outside Lakeside can change when the nearby streets reload. Cart locations and traffic patterns are simulated. The scene shows exteriors only. Some neighboring features may overlap or appear as you approach them. Landmark labels are approximate. Do not use the simulation for real-world navigation.
+The game covers all 33 wards inside the mapped Pokhara municipal boundary. It includes 140,829 building outlines and 15,932 searchable place, street and address records from OpenStreetMap. A feature may have multiple records. The source is incomplete, particularly for addresses, elevations of individual buildings and house details. Only 2,532 outlines have a usable height or floor count. For the others the game estimates height from the footprint, building type and neighborhood. Details such as balconies, roof tanks, washing lines and shop displays are artistic interpretations.
+
+There are 415 temple structures covering all 402 temple-category records plus other named places of worship. Several labels can refer to the same site. Tal Barahi Temple, Bindhyabasini Temple and World Peace Pagoda have dedicated designs. Other shrines use variations of local architectural forms. Buildings without mapped outlines can sit a few metres from their pins to keep roads clear. The seven waterfall scenes, including the directional marker “Towards WaterFall”, have estimated cliff profiles and drop heights.
+
+The terrain uses a smoothed elevation grid with a level promenade. The skyline, shop fronts, street furniture, parked cars, people and boats are artistic interpretations. Walkers use sidewalks, stop near shopfronts and cross at selected zebra crossings. Taxis, minibuses, motorcycles, delivery vans, e-scooters and cyclists follow nearby roads and yield to people crossing. The game retains nearby traffic where routes overlap as you travel. Some streets have no suitable paths for traffic or walkers. Cart locations and traffic patterns are simulated. The scene shows exteriors only. Some neighboring features may overlap or appear as you approach them. Landmark labels are approximate. Do not use the simulation for real-world navigation.
 
 - [Map and elevation sources, licensing and coordinate system](data/README.md)
 - [Artwork, texture credits and prompts](assets/README.md)
+- [Landmark design references and approximations](assets/landmark-references.md)
 - [Three.js r180 license](vendor/THREE-LICENSE.txt)
+
+## Source layout
+
+[`main.js`](main.js) starts the game, connects the modules and runs the frame loop. The source uses plain JavaScript modules.
+
+| Directory | Responsibilities |
+| --- | --- |
+| [`src/world/`](src/world/) | Map index and collisions, building blocks, roads, landmarks, terrain and vegetation |
+| [`src/rendering/`](src/rendering/) | Graphics profiles, texture loading, lighting, shadows and weather |
+| [`src/simulation/`](src/simulation/) | Character movement, pedestrians, traffic, rideable transport and sound |
+| [`src/interface/`](src/interface/) | Controls, map search, arrival cameras, character editor and display settings |
+| [`src/shared/`](src/shared/) | Shared geometry batching for repeated objects |
+| [`tests/`](tests/) | Node checks run by `check.mjs` |
 
 ## Test and rebuild the offline game
 
@@ -106,11 +154,11 @@ These steps are optional. Install [Node.js](https://nodejs.org/) with npm and np
 node check.mjs
 ```
 
-The checks cover map search, travel, buildings, terrain, collisions, traffic, boats, gliders, jumping and riding. A successful run ends with `passed.`
+The checks cover map search, travel, temple coverage, waterfalls, buildings, terrain, collisions, graphics defaults, weather, block retention, pedestrian crossings, traffic, boarding, rowing, docking, gliders, jumping and riding. A successful run ends with `passed.`
 
 ### Build Pokhara.html
 
-After changing the source, styles, textures or data, run this command to replace the standalone `Pokhara.html` with a fresh build. The first run needs internet access to download esbuild.
+After changing the source, styles, textures, sound files or data, run this command to replace the standalone `Pokhara.html` with a fresh build. The first run needs internet access to download esbuild.
 
 ```sh
 npx --yes esbuild@0.28.2 main.js --bundle --minify | node build.mjs

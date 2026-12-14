@@ -4,16 +4,16 @@ The six PNG textures were generated with the built-in image generation tool usin
 
 ## Photographic materials
 
-The locally bundled JPGs are from [Poly Haven](https://polyhaven.com/license) under CC0.
+The locally bundled JPGs and WebP are from [Poly Haven](https://polyhaven.com/license) under CC0.
 
 - [Stone Pavers](https://polyhaven.com/a/stone_pavers) by Amal Kumar supplies the 2K color, normal and roughness maps on the promenade.
 - [Brick Pavement 03](https://polyhaven.com/a/brick_pavement_03) and [Leafy Grass](https://polyhaven.com/a/leafy_grass) by Charlotte Baglioni supply 2K sidewalk and grass colors and 1K normal maps.
-- [Asphalt 04](https://polyhaven.com/a/asphalt_04) by Sergej Majboroda and Jenelle van Heerden supplies the 2K asphalt color and 1K normal maps.
+- [Asphalt 04](https://polyhaven.com/a/asphalt_04) by Sergej Majboroda and Jenelle van Heerden supplies the 2K asphalt color and 1K normal maps. High graphics uses a WebP conversion of the 4K color map in `asphalt_4k.webp`.
 - [White Plaster Rough 02](https://polyhaven.com/a/white_plaster_rough_02) by Rob Tuytel supplies the 1K plaster texture for walls.
 
 ## Landmark references
 
-The two landmark models use original geometry on mapped building outlines. The [Nepal Tourism Board](https://ntb.gov.np/en/taal-barahi--kaski) and reference photographs of [Tal Barahi Temple](https://commons.wikimedia.org/wiki/File:Tal_Barahi_Temple_2018_18.jpg) and the [World Peace Pagoda](https://commons.wikimedia.org/wiki/File:Pokhara_Shanti_Stupa.jpg) informed the shapes and colours. These are exterior interpretations. No reference photographs are included in the game.
+The [landmark reference notes](landmark-references.md) describe the models, sources and estimated details. Tal Barahi and the World Peace Pagoda use original geometry on mapped building outlines. The [Nepal Tourism Board](https://ntb.gov.np/en/taal-barahi--kaski) and reference photographs of [Tal Barahi Temple](https://commons.wikimedia.org/wiki/File:Tal_Barahi_Temple_2018_18.jpg) and the [World Peace Pagoda](https://commons.wikimedia.org/wiki/File:Pokhara_Shanti_Stupa.jpg) informed the shapes and colours. These are exterior interpretations. No reference photographs are included in the game.
 
 ## [himalaya.png](himalaya.png)
 
