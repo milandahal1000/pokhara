@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#18242b">
+<title>Pokhara · City Explorer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23172830'/%3E%3Cpath d='M6 35 19 12 28 25 33 18 43 35Z' fill='%23ffd05a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+ <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+ <symbol id="fold" viewBox="0 0 24 24"><path d="M3 5.5 9 3l6 2.5L21 3v15.5L15 21l-6-2.5L3 21zM9 3v15.5M15 5.5V21"/></symbol>
+ <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.2"/><path d="M4 21c0-4.5 3-7 8-7s8 2.5 8 7z"/></symbol>
+ <symbol id="full" viewBox="0 0 24 24"><path d="M8 3H4a1 1 0 0 0-1 1v4M16 3h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m13-5v4a1 1 0 0 1-1 1h-4"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+ <symbol id="mouse" viewBox="0 0 24 24"><rect x="5.4" y="2" width="13.2" height="20" rx="6.6"/><path d="M12 6v4"/></symbol>
+ <symbol id="rotate" viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5M5.4 8a8 8 0 0 1 14.5 2M18.6 16a8 8 0 0 1-14.5-2"/></symbol>
+ <symbol id="bike" viewBox="0 0 24 24"><circle cx="5" cy="16.5" r="4"/><circle cx="19" cy="16.5" r="4"/><path d="m5 16.5 4-8 4 8H5m8 0 3-9H9M6 5h4m9 11.5L15 4h3"/></symbol>
+ <symbol id="scooter" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.6"/><circle cx="19" cy="18" r="2.6"/><path d="M8 18h5l5-6m1 3L16 4h-5"/></symbol>
+ <symbol id="leap" viewBox="0 0 24 24"><path d="M12 16V3m-6 6 6-6 6 6M5 21h14"/></symbol>
+ <symbol id="brake" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 8v5m0 2.8v.1M4 5a11 11 0 0 0 0 14m16 0a11 11 0 0 0 0-14"/></symbol>
+ <symbol id="sprint-icon" viewBox="0 0 24 24"><circle cx="16" cy="4" r="2"/><path d="m5 10 3-3h5l3 5h4m-7-5-4 7 5 2 1 6M9 14l-3 5H2"/></symbol>
+</svg>
+<canvas id="view" tabindex="0" aria-label="3D Pokhara. Move with WASD or the arrow keys. Space to jump or brake. V to switch between walking, bicycle and electric scooter. Drag to look around, scroll to zoom."></canvas>
+<div id="hud">
+  <div class="place glass">
+    <svg class="peaks" viewBox="0 0 54 46" aria-hidden="true"><circle cx="36" cy="10" r="5" stroke="none" fill="currentColor"/><path d="m2 35 18-29 12 20 6-10 14 19H2Zm11-17 6 2.5 4-5 5 3.5M32 26l-5 9M10 41h34" stroke-width="2.7"/></svg>
+    <div><h1>Pokhara</h1><div class="location"><svg><use href="#pin"/></svg><span id="district">Lakeside</span></div><div id="street" hidden></div></div>
+  </div>
+  <div id="compass" aria-hidden="true"><canvas width="664" height="100"></canvas></div>
+  <nav>
+    <button class="glass" id="ride" aria-label="Ride a bicycle" title="Ride a bicycle (V)"><svg><use href="#bike"/></svg><span>Ride</span><kbd>V</kbd></button>
+    <button class="glass" id="mapButton" aria-label="City map" title="City map (M)"><svg><use href="#fold"/></svg><span>Map</span><kbd>M</kbd></button>
+    <button class="glass" id="avatarButton" aria-label="Customize character" title="Customize character (C)"><svg><use href="#user"/></svg><span>Character</span><kbd>C</kbd></button>
+    <button class="glass square" id="fullscreen" aria-label="Enter fullscreen" title="Fullscreen"><svg><use href="#full"/></svg></button>
+  </nav>
+  <button id="mini" aria-label="Open city map" title="Open city map (M)"><canvas width="380" height="380"></canvas><span>N</span></button>
+  <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+  <div class="hints glass">
+    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span id="moveHint">Move</span></div>
+    <div><kbd>Shift</kbd> <span id="runHint">Run</span></div>
+    <div><kbd>Space</kbd> <span id="jumpHint">Jump</span></div>
+    <div><svg><use href="#mouse"/></svg> Drag to look</div>
+  </div>
+  <div id="stick"><div></div></div>
+  <button id="jump" class="glass" aria-label="Jump"><svg><use href="#leap"/></svg></button>
+  <button id="sprint" class="glass" aria-label="Run" aria-pressed="false"><svg><use href="#sprint-icon"/></svg></button>
+  <div id="notice" role="status" hidden></div>
+</div>
+<dialog id="map" aria-labelledby="mapTitle">
+  <header><h2 id="mapTitle"><svg><use href="#fold"/></svg> Pokhara map</h2>
+    <div id="lookup">
+      <label><svg aria-hidden="true"><use href="#search"/></svg>
+        <input id="query" type="search" autocomplete="off" spellcheck="false" placeholder="Search places, streets or addresses" aria-label="Search Pokhara" aria-controls="results" />
+      </label>
+      <div id="results" hidden></div>
+    </div>
+    <button class="square close" aria-label="Close map"><svg><use href="#close"/></svg></button></header>
+  <div id="atlas"><canvas aria-label="Map of Pokhara. Select a street to travel there."></canvas>
+    <div id="filters"><button aria-pressed="true">All</button><button aria-pressed="false">Shops</button><button aria-pressed="false">Street food</button></div>
+    <a class="mapCredit" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain © Mapzen / USGS</a>
+    <div id="selection" hidden>
+      <div><b id="chosen"></b><div id="details"></div><div id="coords"></div></div>
+      <button id="visit" type="button">Visit</button>
+      <button id="dismiss" class="square" aria-label="Clear destination"><svg><use href="#close"/></svg></button>
+    </div>
+    <a class="osmCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+    <div id="zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Center on player" title="Center on player"><svg><use href="#pin"/></svg></button></div>
+  </div>
+  <footer><span id="mapHint" role="status">Select a street to travel there</span><div id="trips"></div></footer>
+</dialog>
+<dialog id="character" aria-labelledby="charTitle">
+  <header><h2 id="charTitle"><svg><use href="#user"/></svg> Character</h2><button class="square close" aria-label="Close character"><svg><use href="#close"/></svg></button></header>
+  <div class="custom">
+    <div class="preview"><canvas aria-label="Character preview. Drag to rotate."></canvas><button id="turn"><svg><use href="#rotate"/></svg> Rotate</button></div>
+    <section><div id="colors"></div>
+      <label class="check"><input type="checkbox" id="pack"> Wear backpack</label>
+      <div class="actions"><button id="reset">Reset</button><button id="done">Done</button></div>
+    </section>
+  </div>
+</dialog>
+<div id="loading" role="status">Loading Pokhara…</div>
+<script type="module">
+  if (location.protocol === 'file:') location.replace('Pokhara.html')
+  else import('./main.js')
+</script>
+</body>
+</html>
