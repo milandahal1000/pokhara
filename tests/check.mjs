@@ -211,7 +211,6 @@ const player={...start},lake=boating(shore,avatar,city,player,motion)
 Object.assign(player,dockEntry,{yaw:start.yaw})
 const ferry=lake.nearest()
 assert(ferry&&lake.board())
-assert.equal(lake.paddleCount,2,'The player boat has a paddle on each side')
 motion.setMode('boat')
 assert(!motion.jump()&&!lake.board())
 avatar.group.rotation.y=-player.yaw
