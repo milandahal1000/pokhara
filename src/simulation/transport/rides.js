@@ -99,12 +99,10 @@ export function createMotion(parent) {
   const bike=vehicle(parent,true),scooter=vehicle(parent,false)
   let vertical=0
   return {
-    mode:'walk',air:0,land:0,speed:0,crank:0,paddleSide:1,stroke:0,
+    mode:'walk',air:0,land:0,speed:0,crank:0,
     setMode(mode){
       this.mode=mode
       vertical=this.speed=this.crank=this.air=this.land=0
-      this.paddleSide=1
-      this.stroke=0
       bike.frame.visible=mode==='bike'
       if(bike.frame.visible)bike.spin(0,0)
       scooter.frame.visible=mode==='scooter'
@@ -126,13 +124,12 @@ export function createMotion(parent) {
         this.land=1
       }
     },
-    accelerate(dt,input,boost,brake,slope=0,wet=0){
+    accelerate(dt,input,boost,brake){
       const pedal=this.mode==='bike'
-      const top=this.mode==='walk'?(boost?6.6:2.8):pedal?(boost?10:6):(boost?13:8)
+      const top=pedal?(boost?10:6):(boost?13:8)
       const target=brake?0:input<0?input*2:input*top
-      const delta=dt*(brake?18:!input?(this.mode==='walk'?7:3.2):pedal?4.5:6)
-      this.speed+=T.MathUtils.clamp(target-this.speed,-delta,delta)-slope*9.81*dt
-      this.speed*=Math.exp(-Math.max(0,wet)*.28*dt)
+      const delta=dt*(brake?18:!input?3.2:pedal?4.5:6)
+      this.speed+=T.MathUtils.clamp(target-this.speed,-delta,delta)
     },
     spin(distance){
       this.crank=(this.crank+distance*1.24)%(Math.PI*2)

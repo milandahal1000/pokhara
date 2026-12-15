@@ -82,7 +82,7 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 | Travel | M or the minimap | Map icon or minimap |
 | Fullscreen | F or the corners icon | Corners icon when supported |
 
-The character editor saves changes in local browser storage when available. Choose a masculine or feminine body and face presentation, then share the same hairstyle, skin, clothing and backpack options. Drag the preview to rotate the character and use Reset to restore the original appearance.
+The character editor saves changes in local browser storage when available. Drag the preview to rotate the character and use Reset to restore the original appearance.
 
 ## Graphics, weather and time
 
@@ -94,7 +94,7 @@ Press **G** or select the sliders near the speaker. Switch presets during play, 
 | Medium | 140 m | 450 m | 2K | 2K | Half resolution | 640 × 400 |
 | High | 250 m | 800 m | 4K | 4K | Three-quarter resolution | 1024 × 640 with nearby buildings |
 
-The distances are approximate because buildings load together in 100 m blocks. Higher settings also add more people and traffic, increase water buoyancy samples, and update background simulation more often. High loads a 4K asphalt map. Other surface textures retain their original resolution up to the preset limit. The renderer adjusts pixel density automatically when frame times change. High can use substantially more graphics memory.
+The distances are approximate because buildings load together in 100 m blocks. Higher settings also add more people, traffic, foliage, rain and waterfall spray. High loads a 4K asphalt map. Other surface textures retain their original resolution up to the preset limit. The renderer adjusts pixel density automatically when frame times change. High can use substantially more graphics memory.
 
 Choose **Clear**, **Cloudy** or **Rain**. Rain builds gradually, and wet roads dry after the shower. Drag **Time of day** to set the light and pause the clock. Check **Day & night cycle** to resume it. A full day takes 36 minutes of simulation time. Try Sarangkot at sunrise, Hallan Chowk after dark and the Lakeside promenade in the rain.
 
@@ -110,7 +110,7 @@ Search **waterfall** for the seven waterfall stops or **temple** for mapped shri
 
 ## Rowing and sound
 
-Choose **Lakeside** or search for **Fewa Lake**. Follow the **Phewa Lake BOATING** sign from the promenade onto the wooden Lakeside Boat Dock, then press **B** to board from either open side. You can also choose **Lakeside Boat Dock** on the map. The existing **B** shortcut still boards the nearest of 12 moored boats from the promenade. Hold **W** to row, **S** to reverse, **A** or **D** to turn, **Shift** to row faster and **Space** to brake. The boat carries momentum and its single paddle switches sides while steering; camera drag remains independent. On touchscreens use the joystick, boost and brake. The boat floats with the same waves drawn on the lake and stays clear of the shore, islands and dock. **Return to dock** takes you back to your boarding spot. Walkers nearby may speak short Nepali conversations with Devanagari subtitles; spoken playback uses a Nepali voice installed in the browser or system when available. To explore the island on foot, choose **Tal Barahi Temple** from the map.
+Choose **Lakeside** or search for **Fewa Lake**. Follow the **Phewa Lake BOATING** sign from the promenade onto the wooden Lakeside Boat Dock, then press **B** to board from either open side. You can also choose **Lakeside Boat Dock** on the map. The existing **B** shortcut still boards the nearest of 12 moored boats from the promenade. Hold **W** to row, **S** to reverse, **A** or **D** to turn, **Shift** to row faster and **Space** to brake. On touchscreens use the joystick, boost and brake. You can look around while coasting. The boat stays on Phewa Lake and stops short of the shore and islands. **Return to dock** takes you back to your boarding spot. To explore the island on foot, choose **Tal Barahi Temple** from the map.
 
 Audio starts after the first key press, click or tap. Listen for footsteps, birds, wind, conversations, passing vehicles, pedals, the scooter, oars, rain, temple bells and rushing water. The speaker button remembers your mute setting in this browser. The [sound recordings and credits](assets/audio/README.md) come from several locations and illustrate the scene.
 

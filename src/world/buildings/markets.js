@@ -171,7 +171,7 @@ function cart(scene,menu,index,assets){
   group.add(food)
   counter(food,index,assets.fruit,assets.time)
   const vendor=createAvatar(true)
-  vendor.customize({presentation:index%2?'feminine':'masculine',showBackpack:false,jacket:['#ede1c0','#dc6741','#638da0'][index],
+  vendor.customize({showBackpack:false,jacket:['#ede1c0','#dc6741','#638da0'][index],
     style:['short','bun','cropped'][index],skin:['#b96d49','#c38162','#a76247'][index]})
   vendor.group.rotation.y=PI
   vendor.group.position.set(.04,0,-.625)

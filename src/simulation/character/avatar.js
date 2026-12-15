@@ -2,7 +2,7 @@ import * as THREE from '../../../vendor/three.module.min.js'
 
 export const avatarDefaults = {
   skin: "#bd7953", hair: "#291e1e", jacket: "#f29a18", trousers: "#303c4a",
-  backpack: "#164758", showBackpack: true, style: "short", presentation: "masculine"
+  backpack: "#164758", showBackpack: true, style: "short"
 }
 
 const { sin, cos, PI, sqrt, acos, atan2 } = Math
@@ -294,10 +294,6 @@ export function createAvatar(compact=false) {
   const settings = {...avatarDefaults}
   function customize(options) {
     Object.assign(settings,options)
-    const feminine=settings.presentation==='feminine'
-    hips.scale.x=feminine?1.04:.98
-    chest.scale.x=feminine ? .97 : 1.025
-    head.scale.set(feminine ? .94 : .88,.96,.95)
     pack.visible = settings.showBackpack
     short.visible = settings.style === "short"
     bun.visible = settings.style === "bun"

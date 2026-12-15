@@ -3,7 +3,6 @@ import {waterLevel,start} from '../city.js'
 import {roadWidths,pathWidth} from '../roads/street.js'
 import {paintCrossings} from '../roads/junctions.js'
 import {windClock,windGLSL} from '../vegetation/foliage.js'
-import {waterWaveGLSL} from '../water.js'
 
 // Match the edge of the detailed ground to the coarser valley mesh.
 export const slopeColor=`
@@ -75,16 +74,8 @@ export function addHorizon(scene,{himalaya,foothills,noise},sunDir,settings) {
   }))
   skybox.layers.enable(1)
   skybox.renderOrder=4
-  const lakeVertexShader=`varying vec3 world;
-    uniform float seconds;
-    ${waterWaveGLSL}
-    void main(){
-      world=(modelMatrix*vec4(position,1.)).xyz;
-      world.y+=waterHeight(world.xz,seconds*.81);
-      gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-    }`
   const lake=new T.Mesh(new T.PlaneGeometry(span,span,224,224),new T.ShaderMaterial({
-    uniforms,vertexShader:lakeVertexShader,
+    uniforms,vertexShader,
     fragmentShader: atmosphere+`
     uniform sampler2D viewReflection;
     uniform bool lakeView;

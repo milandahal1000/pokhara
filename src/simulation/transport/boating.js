@@ -2,28 +2,27 @@ import * as T from '../../../vendor/three.module.min.js'
 import {inside,onPath,start} from '../../world/city.js'
 import {dock as pier,onDock} from '../../world/landmarks/dock.js'
 import {batch} from '../../shared/batch.js'
-import {waterSurfaceAt} from '../../world/water.js'
 
-export function boating(shore,avatar,city,player,motion,settings={}){
+export function boating(shore,avatar,city,player,motion){
   const {group,limbs}=avatar
   const lake=city.data.water[0],bank=lake.concat(lake.slice(0,2))
   const cruises=shore.children.filter(o=>o.name==='boat'&&o.userData.paddle)
   const trafficPosition=new T.Vector3(),dockPoint=new T.Vector3()
   const boats=shore.children.filter(o=>o.name==='boat'&&!o.userData.paddle)
     .map(hull=>({hull,position:hull.position.clone(),berth:hull.getWorldPosition(new T.Vector3())}))
-  const rig=new T.Group(),up=new T.Vector3(0,1,0),axis=new T.Vector3(),probe=new T.Vector3()
-  rig.rotation.order='YXZ'
+  const rig=new T.Group(),up=new T.Vector3(0,1,0),axis=new T.Vector3()
   rig.visible=false
   group.add(rig)
-  const oar=new T.Group(),wood=batch(oar)
-  wood.round(0x9e582b,0,.91,0,.026,2.08,.026)
-  wood.box(0xda9d54,0,2.06,0,.065,.58,.185)
-  wood.box(0x138287,0,2.29,0,.07,.068,.19)
+  const oars=limbs.map(({s,forearm})=>{
+    const oar=new T.Group(),wood=batch(oar)
+    wood.round(0x9e582b,0,.91,0,.026,2.08,.026)
+    wood.box(0xda9d54,0,2.06,0,.065,.58,.185)
+    wood.box(0x138287,0,2.29,0,.07,.068,.19)
     wood.finish()
-  rig.add(oar)
+    rig.add(oar)
+    return {oar,s,forearm}
+  })
   let boat
-  let heading=player.yaw,yawSpeed=0,vx=0,vz=0,paddleSide=1
-  let transition,launching=false
   function nearest(){
     if(!shore.visible)return
     const onPier=onDock(player.x,player.z)
@@ -44,17 +43,7 @@ export function boating(shore,avatar,city,player,motion,settings={}){
     hull.position.set(0,0,0)
     hull.rotation.set(0,0,0)
     rig.visible=true
-    heading=Math.PI/2-start.yaw
-    group.rotation.set(0,-player.yaw,0)
-    rig.rotation.y=heading-group.rotation.y
-    group.position.set(player.x,waterSurfaceAt(player.x,player.z,0),player.z)
-    group.updateMatrixWorld(true)
-    rig.position.copy(group.worldToLocal(new T.Vector3(berth.x,waterSurfaceAt(berth.x,berth.z,0),berth.z)))
-    transition={x:player.x,z:player.z,toX:berth.x,toZ:berth.z,elapsed:0}
-    launching=true
-    yawSpeed=vx=vz=motion.speed=0
-    motion.paddleSide=1
-    motion.stroke=0
+    Object.assign(player,{x:berth.x,z:berth.z,yaw:start.yaw-Math.PI/2})
     return true
   }
   function dock(){
@@ -62,8 +51,6 @@ export function boating(shore,avatar,city,player,motion,settings={}){
     shore.add(boat.hull)
     boat.hull.position.copy(boat.position)
     rig.visible=false
-    rig.position.set(0,0,0)
-    transition=null
     boat=null
   }
   function hitsDock(x,z,rotation){
@@ -76,88 +63,42 @@ export function boating(shore,avatar,city,player,motion,settings={}){
     return p.x>pier.outer-3*a-.85*b&&Math.abs(p.z-pier.center)<pier.halfWidth+3*b+.85*a
   }
   function clear(x,z){
-    if(hitsDock(x,z,heading)&&!launching){
-      const current=shore.worldToLocal(dockPoint.set(player.x,0,player.z)).x
-      const next=shore.worldToLocal(dockPoint.set(x,0,z)).x
-      if(next>=current-.001)return false
-    }
+    if(hitsDock(x,z,group.rotation.y))return false
     if(shore.visible)for(const other of cruises){
       const p=other.getWorldPosition(trafficPosition)
       if(Math.hypot(x-p.x,z-p.z)<6)return false
     }
-    const shallow=!launching&&onPath(x,z,bank,3.2)
-    return city.inCity(x,z)&&inside(x,z,lake)&&!shallow&&
+    return city.inCity(x,z)&&inside(x,z,lake)&&!onPath(x,z,bank,3.2)&&
       !city.data.islands.some(p=>inside(x,z,p,3.2))&&
       !boats.some(b=>b!==boat&&Math.hypot(x-b.berth.x,z-b.berth.z)<2.3)
   }
-  function row(dt,input,side,boost,brake,time=0){
-    if(transition){
-      transition.elapsed=Math.min(.3,transition.elapsed+dt)
-      const t=transition.elapsed/.3
-      const eased=t*t*(3-2*t)
-      player.x=transition.x+(transition.toX-transition.x)*eased
-      player.z=transition.z+(transition.toZ-transition.z)*eased
-      group.position.set(player.x,waterSurfaceAt(player.x,player.z,time),player.z)
-      group.updateMatrixWorld(true)
-      rig.position.copy(group.worldToLocal(probe.set(transition.toX,waterSurfaceAt(transition.toX,transition.toZ,time),transition.toZ)))
-      if(t>=1){player.x=transition.toX;player.z=transition.toZ;rig.position.set(0,0,0);transition=null}
-      return 0
+  function row(dt,input,side,boost,brake){
+    player.yaw+=side*dt*1.17
+    const target=brake?0:input*(input<0?2:boost?5.8:3.3)
+    motion.speed=T.MathUtils.damp(motion.speed,target,brake?7:input?1.25:.78,dt)
+    if(!target&&Math.abs(motion.speed)<.025)motion.speed=0
+    if(side||input){
+      const angle=player.yaw+group.rotation.y
+      const turn=group.rotation.y-T.MathUtils.clamp(Math.atan2(Math.sin(angle),Math.cos(angle)),-dt*1.6,dt*1.6)
+      if(!hitsDock(player.x,player.z,turn))group.rotation.y=turn
+      else player.yaw=-group.rotation.y
     }
-    const forwardX=-Math.sin(heading),forwardZ=-Math.cos(heading)
-    const force=brake?0:input*(input<0?1.35:boost?4.3:3)
-    const wind=.018+(settings.environment?.rain?.value||0)*.035
-    vx+=forwardX*force*dt+Math.cos(time*.23+heading*.31)*wind*dt
-    vz+=forwardZ*force*dt+Math.sin(time*.19+heading*.27)*wind*dt
-    const longitudinal=vx*forwardX+vz*forwardZ
-    yawSpeed+=side*(.62+Math.abs(longitudinal)*.24+Math.abs(force)*.14)*dt
-    yawSpeed*=Math.exp(-(1.8+Math.abs(longitudinal)*.12)*dt)
-    heading+=yawSpeed*dt
-    const velocity=Math.hypot(vx,vz)
-    const drag=Math.exp(-(.12+velocity*.075+(brake?4:0))*dt)
-    vx*=drag
-    vz*=drag
-    const x=player.x+vx*dt,z=player.z+vz*dt
-    if(clear(x,z)){player.x=x;player.z=z}
-    else{vx=vz=0}
-    if(launching&&!onPath(player.x,player.z,bank,3.2)&&!hitsDock(player.x,player.z,heading))launching=false
-    const currentForwardX=-Math.sin(heading),currentForwardZ=-Math.cos(heading)
-    motion.speed=vx*currentForwardX+vz*currentForwardZ
-    if(!input&&!side&&Math.hypot(vx,vz)<(brake ? .05 : .015))motion.speed=vx=vz=0
-    rig.rotation.y=heading-group.rotation.y
-    if((input||side)&&!brake){
-      motion.crank+=dt*(input<0?-1:1)*(1.9+Math.abs(motion.speed)*.48)
-      const stroke=Math.floor(Math.abs(motion.crank)/(Math.PI*2))
-      if(stroke!==motion.stroke){motion.stroke=stroke;paddleSide*=-1;motion.paddleSide=paddleSide}
-    }
+    const step=motion.speed*dt
+    const x=player.x-step*Math.sin(group.rotation.y),z=player.z-step*Math.cos(group.rotation.y)
+    if(step&&clear(x,z)){player.x=x;player.z=z}
+    else motion.speed=0
+    group.rotation.z=T.MathUtils.damp(group.rotation.z,-side*motion.speed*.009+.014*Math.sin(motion.crank),4,dt)
+    if((input||side)&&!brake)motion.crank+=dt*(input<0?-1:1)*(3+Math.abs(motion.speed)*.41)
     return Math.abs(motion.speed)
   }
   function animate(time){
-    if(!boat)return
-    const center=transition?{x:transition.toX,z:transition.toZ}:player
-    const samples=settings.profile?.physics?.water||4
-    const probes=samples<=2?[[0,-2.2],[0,2.2]]:[[-.64,-2],[.64,-2],[-.64,2],[.64,2],[-.56,0],[.56,0]].slice(0,samples)
-    let surface=0,fore=0,aft=0,port=0,starboard=0
-    for(const [x,z] of probes){
-      const wx=center.x+x*Math.cos(heading)+z*Math.sin(heading)
-      const wz=center.z-x*Math.sin(heading)+z*Math.cos(heading)
-      const y=waterSurfaceAt(wx,wz,time)
-      surface+=y
-      if(z<0)fore+=y
-      if(z>0)aft+=y
-      if(x<0)port+=y
-      if(x>0)starboard+=y
+    group.rotation.x=.009*Math.sin(time*1.3)+.006*Math.cos(motion.crank)
+    for(const {oar,s,forearm} of oars){
+      const grip=forearm.localToWorld(oar.position.set(0,-33,0))
+      group.worldToLocal(grip)
+      axis.set(s*.8,.55,-.39).sub(grip).normalize()
+      oar.quaternion.setFromUnitVectors(up,axis)
     }
-    surface/=probes.length
-    fore/=Math.max(1,probes.filter(p=>p[1]<0).length)
-    aft/=Math.max(1,probes.filter(p=>p[1]>0).length)
-    port/=Math.max(1,probes.filter(p=>p[0]<0).length)
-    starboard/=Math.max(1,probes.filter(p=>p[0]>0).length)
-    rig.rotation.x=T.MathUtils.damp(rig.rotation.x,Math.atan((fore-aft)/4.2),5,.016)
-    rig.rotation.z=T.MathUtils.damp(rig.rotation.z,Math.atan((port-starboard)/1.5)-sideRoll(),5,.016)
-    oar.position.set(motion.paddleSide*.56,.86,-.62)
-    oar.rotation.set(.32*Math.sin(motion.crank),0,motion.paddleSide*(.58+.19*Math.sin(motion.crank)))
-    return surface
   }
-  function sideRoll(){return Math.max(-.12,Math.min(.12,yawSpeed*motion.speed*.018))}
-  return {nearest,board,dock,row,animate,get heading(){return heading}}
+  return {nearest,board,dock,row,animate}
 }

@@ -5,7 +5,6 @@ import {batch} from '../../shared/batch.js'
 import {flags} from './flags.js'
 import {dock} from './dock.js'
 import {createFoliage} from '../vegetation/foliage.js'
-import {waterSurfaceAt} from '../water.js'
 
 const iron=0x263337, brass=0xb69253, teak=0x884623
 
@@ -355,7 +354,6 @@ export function lakeTraffic(group,noise,settings,posts){
     [-109,-176,54,52,.14,.36,46],[-6,-192,47,64,.12,-2.85,58],[-153,12,70,48,-.14,1.27,54]
   ],settings)
   const delays=cruises.map(()=>0)
-  const world=new T.Vector3()
   let previous=0
   return (time,rider)=>{
     const dt=time-previous
@@ -374,10 +372,9 @@ export function lakeTraffic(group,noise,settings,posts){
         follow(o,time-delays[j],cruises[j])
         o.userData.paddle.rotation.set(.57*Math.cos(t*1.72),0,.89+.25*Math.sin(t*1.72))
       }
-      group.localToWorld(world.set(o.position.x,0,o.position.z))
-      o.position.y=waterSurfaceAt(world.x,world.z,time)-group.position.y
-      o.rotation.x=.018*Math.sin(world.x*.025+time*.7)
-      o.rotation.z=.035*Math.sin(world.z*.03-time*.8)
+      o.position.y=waterLevel+.018*Math.sin(t)+.008*Math.sin(t*1.72)
+      o.rotation.x=.009*Math.cos(t*.95)
+      o.rotation.z=.038*Math.sin(t*.78)
     })
     ropes?.()
   }

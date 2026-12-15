@@ -1,7 +1,7 @@
 export const profiles={
-  low:    {pixels:960000, texture:1024, shadow:1024, reflection:0,    detail:75,  range:250, drops:400,  grass:32, samples:0, physics:{water:2,agents:20}},
-  medium: {pixels:1850000,texture:2048, shadow:2048, reflection:640,  detail:140, range:450, drops:1400, grass:64, samples:2, physics:{water:4,agents:30}},
-  high:   {pixels:3700000,texture:4096, shadow:4096, reflection:1024, detail:250, range:800, drops:3200, grass:88, samples:4, physics:{water:6,agents:60}}
+  low:    {pixels:960000, texture:1024, shadow:1024, reflection:0,    detail:75,  range:250, drops:400,  grass:32, samples:0},
+  medium: {pixels:1850000,texture:2048, shadow:2048, reflection:640,  detail:140, range:450, drops:1400, grass:64, samples:2},
+  high:   {pixels:3700000,texture:4096, shadow:4096, reflection:1024, detail:250, range:800, drops:3200, grass:88, samples:4}
 }
 
 export function settingsFor(saved,mobile){

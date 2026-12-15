@@ -34,7 +34,6 @@ function assign(model,path,i,shops){
   model.path=path
   model.stop=!enter&&shops&&i%2 ? shopStop(path,shops) : null
   model.pause=model.look=model.shift=0
-  model.walkSpeed=0
   model.min=enter ? -Math.abs(enter) : 0
   model.max=exit ? length+Math.abs(exit) : length
   const d=(offset??length*(.48+i*1.31))%(2*length)
@@ -47,11 +46,9 @@ function advance(model,dt,speed,traffic,i){
   const path=model.path,{direction,at,min,max,stop}=model
   if(model.pause>0){
     model.pause-=dt
-    model.walkSpeed=MathUtils.damp(model.walkSpeed,0,8,dt)
     return
   }
-  model.walkSpeed=MathUtils.damp(model.walkSpeed,speed,4.8,dt)
-  const t=at+direction*model.walkSpeed*dt
+  const t=at+direction*speed*dt
   model.look=0
   if(stop&&(stop.at-at)*direction>0&&(stop.at-t)*direction<=0){
     model.at=stop.at
@@ -71,7 +68,7 @@ function advance(model,dt,speed,traffic,i){
 export function pedestrians(parent,elevation,settings={}){
   const people=[]
   let previous,tracks,quality
-  const update=(paths,time,dt,player,clear,traffic)=>{
+  return (paths,time,dt,player,clear,traffic)=>{
     if(paths!==previous||quality!==settings.quality){
       quality=settings.quality
       const limit=quality==='low'?6:quality==='high'?18:11
@@ -89,7 +86,7 @@ export function pedestrians(parent,elevation,settings={}){
         let model=people[i]
         if(!model){
           model=createAvatar(true)
-          model.customize({presentation:i%2?'feminine':'masculine',jacket:jackets[i%jackets.length],style:['bun','short','cropped'][i%3],
+          model.customize({jacket:jackets[i%jackets.length],style:['bun','short','cropped'][i%3],
             skin:['#b57049','#8c5239','#bd7953','#d19c76'][i%4],hair:i%4?'#261716':'#50423d',
             showBackpack:i%3===1,trousers:['#243758','#534232','#474339'][i%3]})
           model.group.scale.setScalar([.92,.99,.95,1.02,.88][i%5])
@@ -118,7 +115,6 @@ export function pedestrians(parent,elevation,settings={}){
         model.direction=partner.direction
         model.pause=partner.pause
         model.look=partner.look
-        model.walkSpeed=partner.walkSpeed
       }else advance(model,dt,speed,traffic,i)
       const {at,direction}=model
       const crossing=enter&&at>0&&at<length
@@ -159,9 +155,7 @@ export function pedestrians(parent,elevation,settings={}){
       const gesture=(chat||model.pause>0)&&!crossing?(i%2?1:-1):0
       model.pose.look=MathUtils.damp(model.pose.look,look,5,dt)
       model.pose.gesture=MathUtils.damp(model.pose.gesture,gesture,5,dt)
-      model.update(dt,model.walkSpeed,model.pose,elevation)
+      model.update(dt,model.pause>0?0:speed,model.pose,elevation)
     }
   }
-  update.blocked=(x,z,r=.55)=>people.some(person=>person.group.visible&&hypot(person.group.position.x-x,person.group.position.z-z)<r)
-  return update
 }

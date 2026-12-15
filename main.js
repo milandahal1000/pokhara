@@ -23,7 +23,6 @@ import {waterfalls} from './src/world/landmarks/waterfalls.js'
 import {cinema} from './src/interface/cinema.js'
 import {createSound} from './src/simulation/audio/sound.js'
 import {wardrobe} from './src/interface/customization/wardrobe.js'
-import {conversation} from './src/interface/conversation.js'
 
 const $=q=>document.querySelector(q)
 const clamp=T.MathUtils.clamp
@@ -57,7 +56,7 @@ async function main(){
   const city=indexCity(data)
   city.temples=templeSites(city)
   city.falls=waterfalls(city,elevation,textures,settings)
-  const scene=new T.Scene(),sound=createSound(scene,city,settings,conversation)
+  const scene=new T.Scene(),sound=createSound(scene,city,settings)
   scene.fog=new T.FogExp2(0x89a8bd,.0055)
   const camera=new T.PerspectiveCamera(55,1,.06,4000)
   const arrival=cinema(camera,city,elevation,player)
@@ -77,7 +76,7 @@ async function main(){
   const shore=lakeside(textures,settings)
   const avatar=createAvatar(),shadow=contact()
   const motion=createMotion(avatar.group)
-  const boats=boating(shore.group,avatar,city,player,motion,settings)
+  const boats=boating(shore.group,avatar,city,player,motion)
   const boardButton=$('#board')
   avatar.group.rotation.order='YXZ'
   const market=markets(scene,city,elevation),traffic=createTraffic(scene,city,elevation,settings)
@@ -176,57 +175,48 @@ async function main(){
   travel(start)
   const hud=setupMap(city,player,travel,grid)
   const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
-  function move(dt,now){
+  function move(dt){
     const boost=pressed('ShiftLeft','ShiftRight')||input.sprint
     let f=clamp(pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')-stick.y,-1,1)
     let side=clamp(pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')+stick.x,-1,1)
     const {vehicle}=motion
     const {x,z}=player
     player.yaw+=dt*1.85*(pressed('KeyE')-pressed('KeyQ'))
-    if(player.boating)return boats.row(dt,f,side,boost,pressed('Space','Brake'),now)
-    const wet=settings.environment.wet.value
+    if(player.boating)return boats.row(dt,f,side,boost,pressed('Space','Brake'))
+    let speed=boost?7:2.8
     if(vehicle){
-      const grade=elevation(x-Math.sin(player.yaw),z-Math.cos(player.yaw))-elevation(x+Math.sin(player.yaw),z+Math.cos(player.yaw))
-      motion.accelerate(dt,f,boost,pressed('Space','Brake'),grade,wet)
-      player.yaw+=dt*side*1.85*(1-.3*wet)*(.24+Math.min(1,Math.abs(motion.speed)/3))
+      motion.accelerate(dt,f,boost,pressed('Space','Brake'))
+      player.yaw+=dt*side*1.85
       const steering=side||motion.speed
       if(steering&&fits(x,z,player.yaw,vehicle))avatar.group.rotation.y=-player.yaw
       avatar.group.rotation.z=T.MathUtils.damp(avatar.group.rotation.z,-side*motion.speed*.016,7,dt)
-    }else if(f||side){
-      const dx=Math.sin(player.yaw)*f+Math.cos(player.yaw)*side
-      const dz=-Math.cos(player.yaw)*f+Math.sin(player.yaw)*side
-      motion.walkYaw=Math.atan2(-dx,-dz)
+      f=1;side=0;speed=motion.speed
     }
-    if(!vehicle){
-      const heading=motion.walkYaw??player.yaw
-      const grade=elevation(x-Math.sin(heading),z-Math.cos(heading))-elevation(x+Math.sin(heading),z+Math.cos(heading))
-      motion.accelerate(dt,Math.min(1,Math.hypot(f,side)),boost,false,grade,wet)
-    }
-    const speed=motion.speed
-    if(!speed)return 0
-    const heading=vehicle?-avatar.group.rotation.y:(motion.walkYaw??player.yaw)
-    const dx=-Math.sin(heading)*speed*dt,dz=-Math.cos(heading)*speed*dt
+    if(!speed||(!f&&!side))return 0
+    const heading=vehicle?-avatar.group.rotation.y:player.yaw
+    const sin=Math.sin(heading),cos=Math.cos(heading)
+    const step=dt*speed/Math.max(1,Math.hypot(f,side))
+    const dx=(sin*f+cos*side)*step,dz=(-cos*f+sin*side)*step
     const steps=Math.ceil(Math.hypot(dx,dz)/.2)
     for(let i=0;i<steps;i++){
       const a=player.x+dx/steps, b=player.z+dz/steps
-      if((vehicle&&(!open(a,b)||!fits(a,b,heading,vehicle)))||traffic.blocked(a,b,.2)||pedestriansOnStreets.blocked(a,b,.48)){
-        motion.speed*=.18
+      if(vehicle&&(!open(a,b)||!fits(a,b,heading,vehicle))){
+        motion.speed=0
         break
       }
-      if(open(a,b)){player.x=a;player.z=b}
+      if(vehicle||open(a,b)){player.x=a;player.z=b}
       else if(open(a,player.z))player.x=a
       else if(open(player.x,b))player.z=b
     }
     if (player.x===x && player.z===z)return 0
     if(vehicle)motion.spin(Math.sign(speed)*Math.hypot(player.x-x,player.z-z))
     else{
-      const turn=heading-avatar.group.rotation.y
+      const turn=Math.atan2(x-player.x,z-player.z)-avatar.group.rotation.y
       avatar.group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))
     }
     return Math.hypot(player.x-x,player.z-z)/Math.max(dt,.001)
   }
-  let last=0,time=0,physics=0,agentTime=0,speed=0
-  const fixed=1/60
+  let last=0,time=0
   const frame=now=>{
     const elapsed=(now-last)*.001,dt=Math.min(.10,elapsed)
     last=now
@@ -236,30 +226,13 @@ async function main(){
     const paused=$('#settings').open
     screen.sample(elapsed)
     climate(paused?0:dt,time)
+    const previous=elevation(player.x,player.z)
+    const speed=paused?0:move(dt)
+    const {x,z,yaw}=player
     const paths=world.update(time)
     boardButton.hidden=!player.boating&&!boats.nearest()
-    let y
-    if(paused){physics=agentTime=0;speed=0}
-    else{
-      physics=Math.min(.1,physics+dt)
-      let steps=0
-      while(physics>=fixed&&steps++<6){
-        const previous=elevation(player.x,player.z)
-        speed=move(fixed,time)
-        y=player.boating?boats.animate(time):elevation(player.x,player.z)
-        motion.step(fixed,y-previous)
-        agentTime+=fixed
-        if(agentTime>=1/(settings.profile.physics?.agents||60)){
-          traffic.update(agentTime,player)
-          pedestriansOnStreets(paths,time,agentTime,player,open,traffic)
-          agentTime=0
-        }
-        physics-=fixed
-      }
-    }
-    if(player.boating)y=boats.animate(time)
-    const {x,z,yaw}=player
-    y??=player.boating?waterLevel:elevation(x,z)
+    const y=player.boating?waterLevel+.018*Math.sin(time*1.47):elevation(x,z)
+    motion.step(dt,y-previous)
     avatar.update(dt,speed,motion,elevation,player)
     if(motion.vehicle){
       const {front,rear}=motion.vehicle
@@ -268,6 +241,7 @@ async function main(){
       avatar.group.rotation.x=Math.atan2(groundAt(front)-groundAt(rear),rear-front)
     }
     avatar.group.position.set(x,y+motion.air,z)
+    if(player.boating)boats.animate(time)
     shadow.material.opacity=1-.75*Math.min(1,motion.air)
     shadow.position.set(x,y+.014,z)
     shadow.rotation.x=-Math.PI/2+Math.atan2(elevation(x,z-.5)-elevation(x,z+.5),1)
@@ -294,6 +268,8 @@ async function main(){
     wind(time)
     shore.animate(time,dt,player)
     market.update(time,dt,player)
+    traffic.update(dt,player)
+    pedestriansOnStreets(paths,time,dt,player,open,traffic)
     let nearestFall=Infinity
     for(const site of city.falls.sites)nearestFall=Math.min(nearestFall,Math.hypot(site.x-x,site.z-z))
     sound.update(dt,player,motion,speed,nearestFall)
