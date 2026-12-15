@@ -34,7 +34,7 @@ function weatherSamples(ctx){
   return {bell,rain}
 }
 
-export function createSound(scene,city,settings={}){
+export function createSound(scene,city,settings={},onConversation=()=>{}){
   const Audio=window.AudioContext||window.webkitAudioContext
   const samples={},loops={}
   let ctx,master,shore,muted=false
@@ -99,7 +99,17 @@ export function createSound(scene,city,settings={}){
   }
 
   let stride=1,foot=1,airborne=false,lastCrank=0
-  let refresh=0,grass=false,nextBell=0
+  let refresh=0,grass=false,nextBell=0,nextConversation=0,conversationLine=0
+  const conversations=[
+    ['दाइ, फेवातालको डुङ्गा चढ्ने ठाउँ कता हो?','female'],
+    ['यतैबाट सिधा जानुहोस्, डक बाँयातिर छ।','male'],
+    ['आज मौसम निकै राम्रो छ, हैन?','male'],
+    ['हो नि, तालमा हावा पनि शान्त छ।','female'],
+    ['दुई कप चिया र एक प्लेट मःम दिनुहोस्।','female'],
+    ['अहिले ल्याइदिन्छु, यहाँ बस्नुहोस्।','male'],
+    ['साँझ पर्दा तालको दृश्य झन् सुन्दर हुन्छ।','male'],
+    ['त्यसैले म यहाँ घुम्न आएको हुँ।','female']
+  ]
   function update(dt,{x,z,yaw},{mode,air,crank},speed,fallsDistance=Infinity){
     if(muted||!ctx||ctx.state!=='running')return
     const boat=mode==='boat',walk=mode==='walk',v=abs(speed)
@@ -161,6 +171,11 @@ export function createSound(scene,city,settings={}){
     }
     listen(scene)
     if(shore?.visible)listen(shore)
+    if(people>.14&&ctx.currentTime>nextConversation){
+      const [text,gender]=conversations[conversationLine++%conversations.length]
+      onConversation(text,gender)
+      nextConversation=ctx.currentTime+(conversationLine%2?4.2:9+Math.random()*8)
+    }
     let closest=68,temple
     for(const site of city.temples?.sites||[]){
       const d=hypot(site.x-x,site.z-z)

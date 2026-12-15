@@ -224,9 +224,10 @@ assert(Math.hypot(player.x-start.x,player.z-start.z)>80,'Can row beyond the firs
 assert(inside(player.x,player.z,city.data.water[0]))
 avatar.update(.05,motion.speed,motion)
 lake.animate(1)
-const yaw=player.yaw
+const yaw=player.yaw,heading=lake.heading
 lake.row(.1,0,1,false,false)
-assert(player.yaw>yaw)
+assert.equal(player.yaw,yaw,'Looking around is independent from boat steering')
+assert(lake.heading>heading,'The paddle steers the boat into a turn')
 for(let i=0;i<12;i++)lake.row(.1,0,0,false,true)
 assert.equal(motion.speed,0)
 for(let i=0;i<700;i++)lake.row(.1,-1,0,false,false)

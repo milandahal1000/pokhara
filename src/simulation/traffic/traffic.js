@@ -183,7 +183,7 @@ export function createTraffic(scene,city,elevation,settings={}){
     for(const car of fleet){
       if(!car.model.visible)continue
       const {lane,at,model}=car
-      let limit=car.cruise
+      let limit=car.cruise,brakingDistance=Infinity
       for(let d=0;d<14;d++){
         const p=lane[Math.min(lane.length-1,Math.floor(at+d))]
         if(d<9&&p.dx*car.dx+p.dz*car.dz<.87)limit=Math.min(limit,3.6)
@@ -191,15 +191,14 @@ export function createTraffic(scene,city,elevation,settings={}){
           Math.abs((player.x-p.x)*p.dz-(player.z-p.z)*p.dx)<car.width+.5) ||
           crossing.some(stripe=>onStripe(p,stripe,car.width)) ||
           fleet.some(other=>other!==car && other.model.visible && overlaps(other,p.x,p.z,car.width+.24))){
-          limit=Math.min(limit,Math.max(0,d-car.length-1.3))
+          brakingDistance=Math.max(0,d-car.length-1.3)
           break
         }
       }
+      if(Number.isFinite(brakingDistance))limit=Math.min(limit,Math.sqrt(2*5.5*brakingDistance))
       car.head.visible=(settings.environment?.night?.value||0)>.18
       car.tail.visible=car.head.visible||limit<car.speed||!limit
-      const before=car.speed
-      car.speed=Math.min(limit,car.speed+2.3*dt)
-      if(limit<before&&limit>0)car.speed=Math.max(limit,before-5.5*dt)
+      car.speed+=Math.max(-5.5*dt,Math.min(2.3*dt,limit-car.speed))
       const step=dt*car.speed
       car.at+=step
       if(car.at>=lane.length-2){
