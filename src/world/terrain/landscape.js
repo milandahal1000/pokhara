@@ -96,7 +96,7 @@ export function addHorizon(scene,{himalaya,foothills,noise},sunDir,settings) {
       vec2 q=p*vec2(1.9,5.6);
       vec2 mainWave=vec2(n(q+a),n(q+a+29.));
       vec2 wavelet=vec2(n(q*2.9-a),n(q.yx*3.3+a));
-      return mainWave*.085 + wavelet*.045 + vec2(n(q*.24-a*.3),n(q*.56+a*.53))*.062;
+      return mainWave*.035 + wavelet*.018 + vec2(n(q*.24-a*.3),n(q*.56+a*.53))*.025;
     }
     void main() {
       vec3 ray=world-cameraPosition;
@@ -108,17 +108,17 @@ export function addHorizon(scene,{himalaya,foothills,noise},sunDir,settings) {
       vec3 r=reflect(view,normal);
       vec3 reflected=horizon(vec3(r.x,abs(r.y),r.z));
       vec4 projected=mirrorPV*vec4(world,1.);
-      vec2 uv=projected.xy/projected.w*.5+.5+wave*vec2(.11,.35);
+      vec2 uv=projected.xy/projected.w*.5+.5+wave*vec2(.035,.08);
       if(lakeView && projected.w>0. && all(lessThan(abs(uv-.5),vec2(.495)))){
         vec3 objects=texture2D(viewReflection,uv).rgb;
         reflected=mix(reflected,objects,1.-smoothstep(80.,190.,dist));
       }
       float grazing=pow(1.-clamp(dot(-view,normal),0.,1.),4.);
       vec3 water=vec3(.008,.166,.174)*(.92+n(world.xz*.56+seconds*.09)*.24);
-      vec3 surface=mix(water,reflected*vec3(.78,.88,.92),.17+.54*grazing);
+      vec3 surface=mix(water,reflected*vec3(.78,.88,.92),.10+.24*grazing);
       float light=max(0.,dot(r,sunDir));
-      surface+=vec3(1.,.79,.4)*(8.*pow(light,590.)+.58*pow(light,39.));
-      surface+=vec3(1.,.88,.68)*smoothstep(.071,.114,abs(wave.y))*.44;
+      surface+=vec3(1.,.79,.4)*(.8*pow(light,180.)+.12*pow(light,34.));
+      surface+=vec3(1.,.88,.68)*smoothstep(.095,.14,abs(wave.y))*.035;
       surface*=mix(1.,.16,night)*(1.-.39*cloud);
       if(abs(rowboat.w)>.05 && dist<34.){
         vec2 offset=world.xz-rowboat.xy;

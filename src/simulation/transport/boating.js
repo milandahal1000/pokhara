@@ -15,14 +15,17 @@ export function boating(shore,avatar,city,player,motion,settings={}){
   rig.rotation.order='YXZ'
   rig.visible=false
   group.add(rig)
-  const oar=new T.Group(),wood=batch(oar)
-  wood.round(0x9e582b,0,.91,0,.026,2.08,.026)
-  wood.box(0xda9d54,0,2.06,0,.065,.58,.185)
-  wood.box(0x138287,0,2.29,0,.07,.068,.19)
+  const oars=[-1,1].map(side=>{
+    const oar=new T.Group(),wood=batch(oar)
+    wood.round(0x9e582b,0,.91,0,.026,2.08,.026)
+    wood.box(0xda9d54,0,2.06,0,.065,.58,.185)
+    wood.box(0x138287,0,2.29,0,.07,.068,.19)
     wood.finish()
-  rig.add(oar)
+    rig.add(oar)
+    return {oar,side}
+  })
   let boat
-  let heading=player.yaw,yawSpeed=0,vx=0,vz=0,paddleSide=1
+  let heading=player.yaw,yawSpeed=0,vx=0,vz=0
   let transition,launching=false
   function nearest(){
     if(!shore.visible)return
@@ -53,7 +56,6 @@ export function boating(shore,avatar,city,player,motion,settings={}){
     transition={x:player.x,z:player.z,toX:berth.x,toZ:berth.z,elapsed:0}
     launching=true
     yawSpeed=vx=vz=motion.speed=0
-    motion.paddleSide=1
     motion.stroke=0
     return true
   }
@@ -126,8 +128,7 @@ export function boating(shore,avatar,city,player,motion,settings={}){
     rig.rotation.y=heading-group.rotation.y
     if((input||side)&&!brake){
       motion.crank+=dt*(input<0?-1:1)*(1.9+Math.abs(motion.speed)*.48)
-      const stroke=Math.floor(Math.abs(motion.crank)/(Math.PI*2))
-      if(stroke!==motion.stroke){motion.stroke=stroke;paddleSide*=-1;motion.paddleSide=paddleSide}
+      motion.stroke=Math.floor(Math.abs(motion.crank)/(Math.PI*2))
     }
     return Math.abs(motion.speed)
   }
@@ -154,10 +155,12 @@ export function boating(shore,avatar,city,player,motion,settings={}){
     starboard/=Math.max(1,probes.filter(p=>p[0]>0).length)
     rig.rotation.x=T.MathUtils.damp(rig.rotation.x,Math.atan((fore-aft)/4.2),5,.016)
     rig.rotation.z=T.MathUtils.damp(rig.rotation.z,Math.atan((port-starboard)/1.5)-sideRoll(),5,.016)
-    oar.position.set(motion.paddleSide*.56,.86,-.62)
-    oar.rotation.set(.32*Math.sin(motion.crank),0,motion.paddleSide*(.58+.19*Math.sin(motion.crank)))
+    for(const {oar,side} of oars){
+      oar.position.set(side*.72,.86,-.62)
+      oar.rotation.set(.32*Math.sin(motion.crank),side*.08,side*(.58+.19*Math.sin(motion.crank)))
+    }
     return surface
   }
   function sideRoll(){return Math.max(-.12,Math.min(.12,yawSpeed*motion.speed*.018))}
-  return {nearest,board,dock,row,animate,get heading(){return heading}}
+  return {nearest,board,dock,row,animate,get heading(){return heading},get paddleCount(){return oars.length}}
 }
