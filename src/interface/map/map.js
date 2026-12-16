@@ -151,6 +151,14 @@ function distance(meters) {
   return meters>=1000?(meters/1000).toFixed(1)+' km':Math.round(meters)+' m'
 }
 
+// Keep a nearby pickup's bearing visible just outside the player arrow.
+function coinOffset(dx,dz,radius){
+  const d=Math.hypot(dx,dz)
+  if(!d)return [0,-radius]
+  const f=Math.max(1,radius/d)
+  return [dx*f,dz*f]
+}
+
 function category(type) {
   return type[0].toUpperCase()+type.slice(1).replaceAll('_',' ')
 }
@@ -169,6 +177,7 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
   const {places,landmarks,search}=directory(data)
   const filters=$('#filters'),types=['','shop','food cart','money']
   const money=wallet.places
+  const remaining=()=>money.length.toLocaleString('en-US')+' left'
   const rupees=n=>'Rs '+n.toLocaleString('en-US')
   function balance(){
     const amount=rupees(wallet.balance)
@@ -197,6 +206,7 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
     return '+'+rupees(place[4])+' · Wallet '+rupees(wallet.balance)
   }
   const labels=[]
+  const dist=([,a,b])=>(player.x-a)**2+(player.z-b)**2
   const px=(a,b)=>[atlas.width/2+(a-x)*scale,atlas.height/2+(b-z)*scale]
   const world=(a,b)=>[x+(a*2-atlas.width/2)/scale,z+(b*2-atlas.height/2)/scale]
   function dot(c,u,v,r,color){
@@ -204,17 +214,26 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
     c.fillStyle=color;c.fill()
     c.lineWidth=3;c.strokeStyle='white';c.stroke()
   }
-  function moneyPins(){
+  function moneyPins(pu,pv){
     ctx.font='bold 24px Arial'
-    for(const place of money){
-      const [u,v]=px(place[1],place[2])
+    const radius=Math.max(atlas.width,atlas.height)/(2*scale)
+    const points=radius<1500?wallet.around(x,z,radius).sort((a,b)=>dist(a)-dist(b)):money
+    // Limit city-wide views to one tappable pin per grid cell.
+    const used=new Set(),cell=scale<2?136:56
+    for(const place of points){
+      if(place===selected)continue
+      const [a,b]=px(place[1],place[2])
+      const [dx,dz]=coinOffset(a-pu,b-pv,66)
+      const u=pu+dx,v=pv+dz
+      const key=Math.floor(u/cell)*1000+Math.floor(v/cell)
       if(u<25||u>atlas.width-25||v<25||v>atlas.height-25||
-        labels.some(p=>Math.abs(u-p.u)<p.w+22&&Math.abs(v-p.v)<p.h+22))continue
+        used.has(key)||labels.some(p=>Math.abs(u-p.u)<p.w+30&&Math.abs(v-p.v)<p.h+30))continue
+      used.add(key)
       dot(ctx,u,v,23,'#75471a')
       ctx.beginPath();ctx.arc(u,v,19,0,TAU)
       ctx.fillStyle='#ffd568';ctx.fill()
       ctx.fillStyle='#573210';ctx.fillText('Rs',u,v+1)
-      labels.push({u,v,w:27,h:27,place,market:true})
+      labels.push({u,v,w:30,h:30,place,market:true})
     }
   }
   // Keep tappable shop names clear of controls and other pins. A crowded
@@ -330,8 +349,10 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
         ctx.restore()
       }
     }
-    if(filter==='money')moneyPins()
-    else if(filter)marketPins()
+    if(filter==='money'){
+      moneyPins(pu,pv)
+      labels.push({u:pu,v:pv,w:30,h:36})
+    }else if(filter)marketPins()
     for(const point of landmarks)label(point)
     if(roads)roadNames(roads)
     if(!filter)for(const p of pins){
@@ -361,13 +382,16 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
     x=(Math.min(...a)+Math.max(...a))*.5
     z=(Math.min(...b)+Math.max(...b))*.5+(bottom-top)/(2*scale)
   }
-  function fitMoney(){
+  function fitMoney(cx=player.x,cz=player.z){
     if(!money.length)return
-    const a=money.map(p=>p[1]),b=money.map(p=>p[2])
-    const width=Math.max(...a)-Math.min(...a),height=Math.max(...b)-Math.min(...b)
-    x=Math.min(...a)+width/2
-    scale=clamp(Math.min((atlas.width-150)/(width||1),(atlas.height-210)/(height||1)),home,12)
-    z=Math.min(...b)+height/2-32/scale
+    const local=wallet.around(cx,cz,200)
+    const dist=p=>(p[1]-cx)**2+(p[2]-cz)**2
+    const nearest=(local.length?local:money).reduce((a,b)=>dist(a)<dist(b)?a:b)
+    const d=Math.sqrt(dist(nearest))
+    scale=clamp(72/d,3,12)
+    const near=d*scale<Math.min(atlas.width,atlas.height)*.3
+    x=near?cx:nearest[1]
+    z=near?cz:nearest[2]
   }
   function setFilter(type){
     filter=type
@@ -395,7 +419,7 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
     selected=house=null
     $('#visit').textContent='Visit'
     if(filter==='money'){
-      hint.textContent=money.length?'Select a gold pin to collect · '+money.length+' left · Wallet '+rupees(wallet.balance):
+      hint.textContent=money.length?'Select a gold pin to collect · '+remaining()+' · Wallet '+rupees(wallet.balance):
         'All coins collected · Wallet '+rupees(wallet.balance)
       return
     }
@@ -465,20 +489,27 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
     if(selected[3]!=='money')return go(selected)
     const note=collect(selected)
     reset()
-    if(money.length)hint.textContent=note+' · '+money.length+' left'
-    fitMoney()
+    if(money.length)hint.textContent=note+' · '+remaining()
     draw()
+    if(money.length&&!labels.some(p=>p.place?.[3]==='money')){
+      fitMoney(x,z)
+      draw()
+    }
   }
   $('#dismiss').onclick=()=>{reset();draw()}
   const matches=[]
   function showResults(){
-    const list=filter==='money'?money.filter(p=>p[0].toLowerCase().includes(query.value.trim().toLowerCase()))
-      .map(place=>({place,distance:Math.hypot(place[1]-player.x,place[2]-player.z)})).sort((a,b)=>a.distance-b.distance):
-      search(query.value,player).filter(({place})=>!filter||place[3]===filter)
+    const term=query.value.trim().toLowerCase()
     results.replaceChildren()
-    results.hidden=!query.value.trim()
+    results.hidden=!term
     matches.length=0
     if(results.hidden)return
+    const list=filter==='money'?money.filter(p=>p[0].toLowerCase().includes(term)).map(place=>{
+      const name=place[0].toLowerCase()
+      const rank=name===term?0:known.has(place[0])&&name.startsWith(term)?1:2
+      return {place,rank,distance:Math.sqrt(dist(place))}
+    }).sort((a,b)=>a.rank-b.rank||a.distance-b.distance):
+      search(query.value,player).filter(({place})=>!filter||place[3]===filter)
     if(!list.length){
       const empty=document.createElement('p')
       empty.textContent=filter?'No matches in this category. Select All to search Pokhara.':'No match in the Pokhara map.'
@@ -540,7 +571,11 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
   const zooms=$('#zoom').children
   zooms[0].onclick=()=>zoom(1.65)
   zooms[1].onclick=()=>zoom(1/1.65)
-  zooms[2].onclick=()=>{setFilter('');x=player.x;z=player.z;scale=1.6;draw()}
+  zooms[2].onclick=()=>{
+    if(filter==='money'){reset();fitMoney()}
+    else{setFilter('');x=player.x;z=player.z;scale=1.6}
+    draw()
+  }
   atlas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)}
   atlas.onpointerdown=e=>{
     results.hidden=true
@@ -563,7 +598,7 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
       const building=scale>=2 && city.buildingAt(a,b)
       if(filter==='money'){
         if(label?.place?.[3]==='money')choose(label.place)
-        else if(selected){reset();fitMoney();draw()}
+        else if(selected){reset();draw()}
       }else if(label?.market)choose(label.place)
       else if(building){
         choose(['',a,b,'building'],building)
@@ -598,7 +633,6 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
     const moved=lastX!==player.x||lastZ!==player.z
     lastX=player.x;lastZ=player.z;lastYaw=player.yaw
     compass(player.yaw)
-    const dist=([,a,b])=>(player.x-a)**2+(player.z-b)**2
     const roads=raster(mini,player.x,player.z,.68)
     if(moved){
       const pickup=wallet.nearby(player)
@@ -615,9 +649,14 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
       if(Math.hypot(x-190,y-190)<40)continue
       dot(mini,x,y,9,'#234960')
     }
-    for(const [,a,b] of money){
-      const dx=(a-player.x)*.68,dz=(b-player.z)*.68
-      if(Math.hypot(dx,dz)>42)dot(mini,190+dx,190+dz,12,'#f2a30b')
+    const shown=[]
+    const coins=wallet.around(player.x,player.z,260).sort((a,b)=>dist(a)-dist(b))
+    for(const place of coins){
+      if(dist(place)>260**2||shown.length===18)break
+      const [dx,dz]=coinOffset((place[1]-player.x)*.68,(place[2]-player.z)*.68,52)
+      if(shown.some(([a,b])=>(a-dx)**2+(b-dz)**2<32**2))continue
+      shown.push([dx,dz])
+      dot(mini,190+dx,190+dz,dist(place)<65**2?12:8,'#f2a30b')
     }
     if(Math.abs(player.x-start.x)<130 && Math.abs(player.z-start.z)<310){
       mini.fillStyle='#185672'

@@ -102,7 +102,7 @@ async function main(){
   const {rebuild,open}=world
   const body=landBody(player,avatar.group,motion,world.passable)
   const walk=locomotion(player,avatar.group,motion,body)
-  let pullback=0
+  let pullback=0,lead=0,arm=Infinity,focusY
   settingsMenu(settings,()=>{
     screen.change()
     pack.change()
@@ -113,7 +113,9 @@ async function main(){
   })
   function setMode(mode){
     motion.setMode(mode)
-    pullback=0
+    pullback=lead=0
+    arm=Infinity
+    focusY=undefined
     player.boating=mode==='boat'
     if(!player.boating)boats.dock()
     shadow.visible=!player.boating
@@ -187,7 +189,7 @@ async function main(){
   const {keys,stick}=input
   travel(start)
   const wallet=createWallet(city)
-  const coins=createCoins(scene,wallet.places,elevation)
+  const coins=createCoins(scene,wallet,elevation)
   const hud=setupMap(city,player,travel,grid,wallet,sound)
   const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
   function move(dt){
@@ -226,6 +228,9 @@ async function main(){
     boardButton.hidden=!player.boating&&!boats.nearest()
     const y=player.boating?waterLevel+.018*Math.sin(time*1.47):elevation(x,z)
     motion.step(dt,y-previous)
+    const walking=motion.mode==='walk'
+    const glance=-Math.sin(yaw+avatar.group.rotation.y)*.72*(1-T.MathUtils.smoothstep(speed,.5,3.3))
+    motion.look=walking?T.MathUtils.damp(motion.look,glance,7,dt):0
     avatar.update(dt,speed,motion,elevation,player)
     if(motion.vehicle){
       const {front,rear}=motion.vehicle
@@ -241,21 +246,28 @@ async function main(){
     shadow.rotation.z=Math.atan2(elevation(x+.5,z)-elevation(x-.5,z),1)
     const {pitch,distance}=input
     const sin=Math.sin(yaw),cos=Math.cos(yaw)
-    const target=y+(player.boating?1.07:1.68)+motion.air*.36,rise=Math.tan(pitch)
-    const extra=motion.mode==='walk' ? .75*T.MathUtils.smoothstep(speed,1.6,7.1) : 0
+    const heightAtPlayer=y+(player.boating?1.07:1.68)+motion.air*.36
+    focusY=walking?T.MathUtils.damp(focusY??heightAtPlayer,heightAtPlayer,11,dt):heightAtPlayer
+    const target=focusY,rise=Math.tan(pitch)
+    const extra=walking ? .75*T.MathUtils.smoothstep(speed,1.6,7.1) : 0
     pullback=T.MathUtils.damp(pullback,extra,5,dt)
-    let arm=(distance+pullback)*Math.cos(pitch)
-    for(let k=.32;k<arm+.18;k+=.24){
+    let clear=(distance+pullback)*Math.cos(pitch)
+    for(let k=.32;k<clear+.18;k+=.24){
       const a=x-k*sin,b=z+k*cos
       if(world.occludes(a,target+k*rise,b)){
-        arm=Math.max(.24,k-.27)
+        clear=Math.max(.24,k-.27)
         break
       }
     }
+    // Pull in immediately at obstructions, ease back out and leave room in front of a turn.
+    arm=walking&&arm<clear?T.MathUtils.damp(arm,clear,8,dt):clear
+    const lateral=motion.vx*cos+motion.vz*sin
+    lead=walking?T.MathUtils.damp(lead,lateral*.085,6,dt):0
+    const offset=lead*Math.min(1,arm/4)
     const height=Math.max(elevation(x-arm*sin,z+arm*cos)+.45,target+arm*rise)
     avatar.group.visible=arm>.8
     camera.position.set(x-arm*sin,height,z+arm*cos)
-    camera.lookAt(x,target,z)
+    camera.lookAt(x+cos*offset,target,z+sin*offset)
     arrival.update(now,target)
     const a=Math.round(x),b=Math.round(z)
     sun.target.position.set(a,y,b)

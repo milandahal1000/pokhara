@@ -39,7 +39,10 @@ assert(onDock(dockEnd.x,dockEnd.z))
 assert(!onDock(start.x,start.z))
 const save={getItem(){return this.value},setItem(key,value){this.value=value}}
 const wallet=createWallet(city,save)
-assert.equal(wallet.places.length,32)
+const total=wallet.places.length
+assert(total>30000,'Coins are distributed across the street network')
+assert.equal(new Set(wallet.places.map(p=>p[5]??p[0])).size,total,'Every pickup has a unique save ID')
+assert.equal(wallet.places.filter(p=>p[4]>=50).length,32,'Original landmark rewards are preserved')
 assert.equal(wallet.balance,0)
 assert(!wallet.nearby(start),'Starting the game does not award money')
 for(const [,x,z] of wallet.places)assert(onDock(x,z)||!city.blocked(x,z,.3),'Each coin is on playable land')
@@ -48,7 +51,22 @@ assert(coin&&wallet.collect(coin)&&wallet.balance===50,'Walk straight ahead to c
 assert(!wallet.collect(coin),'Each location pays only once')
 assert(!wallet.nearby({...dockEntry,boating:true}),'Rowing past the dock leaves the coin on land')
 assert(wallet.collect(wallet.places[0]),'Map collection works away from the location')
-assert.equal(createWallet(city,save).balance,150)
+const nextSpot={x:start.x+18*Math.sin(start.yaw),z:start.z-18*Math.cos(start.yaw)}
+const second=wallet.nearby(nextSpot)
+assert.equal(second[4],25)
+assert.equal(wallet.nearby({...nextSpot,x:nextSpot.x+2}),second,'Collect even when passing beside a coin')
+assert(wallet.collect(second)&&!wallet.around(nextSpot.x,nextSpot.z,5).length)
+const restored=createWallet(city,save)
+assert.equal(restored.balance,175)
+assert.equal(restored.places.length,total-3)
+assert(!restored.nearby(nextSpot),'A collected street coin stays hidden on reload')
+for(const d of [28,38,48,58,-10,-20,-30,-40,-50]){
+  assert(restored.nearby({x:start.x+d*Math.sin(start.yaw),z:start.z-d*Math.cos(start.yaw)}),'The promenade has a trail in both directions')
+}
+for(const name of ['Prithvi Chowk','Hallan Chowk','Sarangkot','World Peace Pagoda']){
+  const [,x,z]=wallet.places.find(p=>p[0]===name)
+  assert(wallet.around(x,z,150).length>=10,name+' has several nearby street pickups')
+}
 save.value='["Lakeside","Lakeside","invalid",1000]'
 assert.equal(createWallet(city,save).balance,50,'Unrecognized and repeated rewards have no value')
 save.value='invalid'
@@ -208,6 +226,16 @@ for(let i=0;i<54;i++){
   if(i===20)assert(!motion.jump(),'No double jump')
 }
 assert(peak>.93&&peak<1 && motion.air===0 && motion.land>0,'Jump lands after clearing the ground')
+motion.speed=7.1
+motion.jump()
+motion.step(.45,0)
+assert(motion.air>1.08,'Sprint takeoff adds lift')
+motion.step(.45,0)
+assert(!motion.jump()&&motion.vertical<0,'Pressing jump on descent does not reset velocity')
+motion.step(.066,0)
+assert.equal(motion.air,0,'Both feet return to the ground before jumping again')
+motion.step(.1,0)
+assert(motion.air>0&&motion.vertical>0,'A press just before landing carries through to takeoff')
 for(const mode of ['bike','scooter']){
   motion.setMode(mode)
   assert(!motion.jump())

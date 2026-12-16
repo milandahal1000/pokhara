@@ -354,10 +354,12 @@ export function createAvatar(compact=false) {
     const swing = cos((phase+0.08*run)*2*PI)*moving*(1-tuck)
     const bounce = cos(4*PI*(phase-stance/2))*(1-tuck)
     const shift = sin(phase*2*PI)*(moving+pivot)*(1-tuck)
+    const cut = turn*run*(1-tuck)
+    const brake = Math.max(0,-drive)*(1-tuck)
     const breath = sin(time*2.2)
     const bob = walking ? 3.5-8*THREE.MathUtils.smoothstep(run,0,.75) : 4.5-10*run
     hips.position.y = 92 - moving*(5.5+3*run-bob*bounce)
-    hips.position.x = 2*shift + (1-moving)*sin(time)*0.6
+    hips.position.x = 2*shift + (1-moving)*sin(time)*0.6 + 3*cut
     chest.rotation.x = -0.015 - moving*0.055 - 0.16*run + 0.012*breath
     chest.rotation.y = -swing*(0.11+0.16*run)
     chest.rotation.z = 0.03*shift
@@ -381,7 +383,9 @@ export function createAvatar(compact=false) {
     } else {
       const slopeDrop = walking && grade<0 ? 30 : 12
       hips.position.y -= 11*compression + 4*Math.abs(drive) + Math.abs(bank)*9.25 + Math.abs(grade)*moving*slopeDrop
+      hips.position.y -= 5*Math.abs(cut)
       chest.rotation.x -= .14*tuck + .16*compression + .15*drive + grade*.24*moving
+      chest.rotation.x += .12*brake
       chest.rotation.z += (walking ? -turn*(.05+.15*run) : .038*lean) + .014*sin(time*1.62)*(1-moving)
       chest.rotation.y += (motion?.look||0)*.27 - .17*turn
     }
@@ -410,6 +414,7 @@ export function createAvatar(compact=false) {
       const stride = u ? -cos(PI*u) - (0.2+0.22*run)*sin(2*PI*u) : 1-2*p
       let forward = moving*reach*stride + (1-moving)*s*2.6
       if (walking) {
+        forward += 9*brake
         // Roll about the contacting end of the sole without dragging it.
         forward += (tilt > 0 ? 8 : -18)*(cos(tilt)-1) - 9*sin(tilt) - 7*run
       }
@@ -454,6 +459,8 @@ export function createAvatar(compact=false) {
         continue
       }
       arm.rotation.z = s*(0.215 + 0.022*moving + .49*tuck + .16*compression + .10*Math.abs(turn))
+      // Extend the outside arm to balance a fast change of direction.
+      arm.rotation.z += s*(.34*Math.max(0,-s*cut)+.12*brake)
       arm.rotation.x = -0.15 - 0.33*run - s*swing*(0.46+0.28*run) + 0.018*breath - s*lead*.68*tuck
       forearm.rotation.x = 0.29 + moving*0.19 + run*0.88 - s*swing*0.2 + .28*tuck
       forearm.rotation.z = -s*0.24

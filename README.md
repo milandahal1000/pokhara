@@ -86,7 +86,9 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 | Travel | M or the minimap | Map icon or minimap |
 | Fullscreen | F or the corners icon | Corners icon when supported |
 
-On foot, the character builds speed, leans through turns and takes a short distance to stop. Reverse direction to plant a foot and pivot. A running jump carries your takeoff speed with limited steering in the air. The camera eases back as you sprint.
+On foot, the character builds speed, leans through corners and braces when stopping. Tap the opposite direction for a quick step or hold it to pivot and accelerate back. The camera looks ahead into turns and eases back after passing a wall.
+
+Sprint before jumping for extra lift. You carry your takeoff momentum and have limited steering in the air. Tap jump just before landing to take off again after your feet touch down.
 
 Click the 3D view to hide the pointer and look freely. Press **G**, **M** or **C** to open a menu with a visible pointer. Closing the menu restores mouse look if it was active. If the browser requires a new click, click the scene again. You can still drag to look if pointer capture is unavailable.
 
@@ -94,9 +96,11 @@ The character editor saves changes in local browser storage when available. Drag
 
 ## Collecting money
 
-Gold coins at 32 locations award 50, 100 or 200 in-game rupees each. From the starting point, walk straight ahead for about 8 metres to pick up the first coin. Walk or ride through a coin to add it to the wallet in the upper right.
+Pokhara has 39,849 coins. The original 32 locations award 50, 100 or 200 in-game rupees. Each new street or path pickup adds 25 rupees. Walk, cycle or ride a scooter within 2.2 metres to collect one.
 
-To collect directly from the map, press **M → Money** or select the wallet. Choose a gold **Rs** pin or search by location, then select **Collect**. Zoom in to separate nearby pins. This keeps you in your current location. Each coin can be collected once, shared between the map and the 3D world.
+Start at Lakeside and follow the promenade straight ahead. The first coin is about 8 metres away, with five more at 10-metre intervals. Turn around for another five in the other direction. The minimap shows nearby coins as gold dots.
+
+Press **M → Money** or select your wallet to see coins around you. Select a gold **Rs** pin or search by street or landmark, then choose **Collect**. This keeps you in your current location. Zoom in to separate nearby pins. Each coin can be collected once, shared between the map and the 3D world.
 
 The browser saves your progress locally when storage is available. The offline file and the local server have separate saves. Changing browsers, server ports or file paths can start a fresh wallet.
 
@@ -192,7 +196,7 @@ These steps are optional. Install [Node.js](https://nodejs.org/) with npm and np
 node check.mjs
 ```
 
-The checks cover map search, travel, temple coverage, waterfalls, buildings, terrain, wall sliding, wheel clearance, graphics defaults, weather, block retention, pedestrian crossings, traffic braking, boarding, hull collisions, rowing, docking, gliders, jumping and riding. A successful run ends with `passed.`
+The checks cover map search, coin placement and saves, travel, temple coverage, waterfalls, buildings, terrain, wall sliding, wheel clearance, graphics defaults, weather, block retention, pedestrian crossings, traffic braking, boarding, hull collisions, rowing, docking, gliders, foot contacts, sprint turns, jumping and riding. A successful run ends with `passed.`
 
 ### Build Pokhara.html
 

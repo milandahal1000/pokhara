@@ -33,6 +33,8 @@ motion.turn=1
 motion.drive=1
 tick(7.1)
 assert(chest.rotation.z<0&&avatar.head.rotation.y<0,'Lean and glance into a right turn')
+const spread=s=>Math.abs(avatar.limbs.find(l=>l.s===s).arm.rotation.z)
+assert(spread(-1)>spread(1)+.2,'The outside arm balances a running turn')
 const lean=chest.rotation.x
 motion.drive=-1
 tick(7.1)

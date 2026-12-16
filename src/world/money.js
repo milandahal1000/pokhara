@@ -26,7 +26,7 @@ function coinFace(){
   return texture
 }
 
-export function createCoins(scene,places,elevation){
+export function createCoins(scene,wallet,elevation){
   const profile=[[.35,-.04],[.37,-.055],[.4,-.033],[.4,.033],[.37,.055],[.35,.04]]
   const rim=new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),40)
   rim.rotateX(Math.PI/2)
@@ -52,7 +52,7 @@ export function createCoins(scene,places,elevation){
   const markers=[]
   return (time,player)=>{
     let active=0
-    for(const [,x,z] of places){
+    for(const [,x,z] of wallet.around(player.x,player.z,72)){
       const dx=player.x-x,dz=player.z-z
       if(dx*dx+dz*dz>72*72)continue
       if(!markers[active]){

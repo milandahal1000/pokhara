@@ -50,6 +50,22 @@ for(const fps of [10,30,60,144]){
   motion.setMode('walk')
   move(.2,0)
   assert.equal(motion.speed,0,'Switching modes clears movement')
+
+  player.x=player.z=group.rotation.y=0
+  move(.1,-1)
+  assert(player.z>.04&&Math.abs(group.rotation.y)>1.5,'A short backward tap starts a step and a pivot')
+  move(.9,-1,0,true)
+  const corner=player.z
+  move(.2,0,1,true)
+  assert(player.x>.45&&player.z>corner,'Cut into a running turn without losing all momentum')
+  const across=Math.cos(group.rotation.y)*motion.vx-Math.sin(group.rotation.y)*motion.vz
+  assert(Math.abs(across)<.2,'The body follows the arc without sliding sideways')
+  move(.2,0,1,true)
+  near(player.z-corner,1.02)
+  near(motion.vx,7.1)
+  const pivot=player.x
+  move(.3,0,-1,true)
+  assert(player.x-pivot<.7&&motion.vx< -1&&motion.drive>0,'Brake, plant and push off on a sprint reversal')
 }
 
 Object.assign(player,{x:0,z:0,yaw:Math.PI/2})
