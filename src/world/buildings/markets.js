@@ -260,7 +260,9 @@ export function markets(scene,city,elevation){
       food.visible=d<32
       vendor.group.visible=d<42
       if(!vendor.group.visible)continue
+      vendor.group.userData.mouth=group.userData.mouth
       vendor.update(dt)
+      if(group.userData.speaking)vendor.head.rotation.x+=.065*sin(time*7)
       for(const {s,arm,forearm} of vendor.limbs){
         const t=time*2.1+s+x
         arm.rotation.x=.44+.14*sin(t)

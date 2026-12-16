@@ -4,9 +4,16 @@ export const profiles={
   high:   {pixels:3700000,texture:4096, shadow:4096, reflection:1024, detail:250, range:800, drops:3200, grass:88, samples:4}
 }
 
+export function qualityFor(settings,feature){
+  const level=settings[feature]
+  return level&&level!=='auto'?level:settings.quality||'medium'
+}
+
 export function settingsFor(saved,mobile){
+  const override=value=>Object.hasOwn(profiles,value)?value:'auto'
   return {
     quality:Object.hasOwn(profiles,saved?.quality)?saved.quality:mobile?'low':'medium',
+    crowds:override(saved?.crowds),contacts:override(saved?.contacts),reflections:override(saved?.reflections),
     get profile(){return profiles[this.quality]},
     hour:Number.isFinite(saved?.hour)&&saved.hour>=0&&saved.hour<24?saved.hour:16,
     cycle:saved?.cycle!==false,

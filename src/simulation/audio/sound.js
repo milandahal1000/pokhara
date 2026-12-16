@@ -1,5 +1,7 @@
 import {inside} from '../../world/city.js'
 import {windClock} from '../../world/vegetation/foliage.js'
+import {footstep,footSurface,stepSamples} from './footsteps.js'
+import {dialogue} from './dialogue.js'
 
 const {sin,cos,PI,min,max,abs,hypot}=Math
 const unit=v=>min(1,max(0,v))
@@ -37,7 +39,8 @@ function weatherSamples(ctx){
 export function createSound(scene,city,settings={}){
   const Audio=window.AudioContext||window.webkitAudioContext
   const samples={},loops={}
-  let ctx,master,shore,muted=false
+  const speakers=new Map()
+  let ctx,master,shore,speech,muted=false
   try{ muted=localStorage.getItem('pokhara.muted')==='true' }catch{}
 
   // Loop sources keep their position through changes of vehicle or location.
@@ -52,13 +55,13 @@ export function createSound(scene,city,settings={}){
     stereo.pan.value=pan
     source.connect(level).connect(stereo).connect(master)
     source.start(0,repeat?Math.random()*source.buffer.duration:0)
-    return {gain:level.gain,pan:stereo.pan,rate:source.playbackRate}
+    return {source,gain:level.gain,pan:stereo.pan,rate:source.playbackRate}
   }
   async function load(name){
     try{
       const response=await fetch(window.sounds?.[name]||'assets/audio/'+name+'.mp3')
       samples[name]=await ctx.decodeAudioData(await response.arrayBuffer())
-      if(['stone','stone2','grass','paddle'].includes(name))return
+      if(name.startsWith('say-')||['stone','stone2','grass','paddle'].includes(name))return
       loops[name]=voice(name,true)
       if(name==='motor')loops.passing=voice(name,true)
     }catch(error){console.warn('Could not load sound',name,error)}
@@ -70,10 +73,11 @@ export function createSound(scene,city,settings={}){
       master=ctx.createGain()
       master.gain.value=.8
       master.connect(ctx.destination)
-      Object.assign(samples,weatherSamples(ctx))
+      Object.assign(samples,weatherSamples(ctx),stepSamples(ctx))
       loops.rain=voice('rain',true)
       shore=scene.children.find(group=>group.children.some(o=>o.name==='boat'))
       for(const name of ['stone','stone2','grass','paddle','wind','birds','urbanmarket','traffic','water','falls','pedals','motor'])load(name)
+      speech=dialogue(ctx,load,voice)
     }
     if(ctx.state!=='running')ctx.resume().catch(()=>{})
   }
@@ -85,8 +89,10 @@ export function createSound(scene,city,settings={}){
   function toggle(){
     muted=!muted
     try{ localStorage.setItem('pokhara.muted',String(muted)) }catch{}
-    if(muted)ctx?.suspend()
-    else activate()
+    if(muted){
+      speech?.stop()
+      ctx?.suspend()
+    }else activate()
     return muted
   }
   function mix(name,gain,pan=0,rate=1){
@@ -102,6 +108,7 @@ export function createSound(scene,city,settings={}){
   let refresh=0,grass=false,nextBell=0
   function update(dt,{x,z,yaw},{mode,air,crank},speed,fallsDistance=Infinity){
     if(muted||!ctx||ctx.state!=='running')return
+    speech.animate()
     const boat=mode==='boat',walk=mode==='walk',v=abs(speed)
     // Match the two contacts in the avatar's stride. Suppress steps in midair.
     if(walk&&!air&&v>.08){
@@ -111,8 +118,7 @@ export function createSound(scene,city,settings={}){
     const landing=walk&&airborne&&!air
     if(landing||(walk&&!air&&v>.08&&stride>=1)){
       foot=-foot
-      const step=grass?'grass':foot>0?'stone':'stone2'
-      voice(step,false,landing ? .96 : .7+v*.02,foot*.13,(landing ? .83 : 1)+Math.random()*.11)
+      footstep(voice,footSurface(city,x,z),foot,landing,v)
       stride%=1
     }
     airborne=walk&&air>0
@@ -138,14 +144,18 @@ export function createSound(scene,city,settings={}){
     let people=0,voicesPan=0,traffic=0,motorPan=0,pitch=1,cycle=0,cyclePan=0
     const rightX=cos(yaw),rightZ=sin(yaw)
     const panAt=(dx,dz)=>.85*(rightX*dx+rightZ*dz)/max(3,hypot(dx,dz))
+    speakers.clear()
     function listen(group){
-      for(const {name,position,visible,userData,matrixWorld} of group.children){
+      for(const object of group.children){
+        const {name,position,visible,userData,matrixWorld}=object
         if(!visible)continue
         const car=userData.speed!==undefined,cart=name.endsWith(' Cart')
         if(!car&&!cart&&name!=='Walker')continue
         const dx=(group===scene?position.x:matrixWorld.elements[12])-x
         const dz=(group===scene?position.z:matrixWorld.elements[14])-z
-        const volume=unit(1-hypot(dx,dz)/(car?60:cart?40:24))**2
+        const distance=hypot(dx,dz)
+        const volume=unit(1-distance/(car?60:cart?40:24))**2
+        if(!car&&distance<12)speakers.set(object,{gain:.84*unit((12-distance)/10),pan:panAt(dx,dz)})
         if(name==='Cyclist'){
           if(volume>cycle){cycle=volume*unit(userData.speed);cyclePan=panAt(dx,dz)}
         }else if(car&&volume>traffic){
@@ -161,6 +171,7 @@ export function createSound(scene,city,settings={}){
     }
     listen(scene)
     if(shore?.visible)listen(shore)
+    speech.update(speakers,lake,rain)
     let closest=68,temple
     for(const site of city.temples?.sites||[]){
       const d=hypot(site.x-x,site.z-z)
@@ -176,7 +187,7 @@ export function createSound(scene,city,settings={}){
     mix('rain',.44*rain)
     mix('wind',.09+.12*gust+.012*v+.095*rain,.2*sin(.5*t))
     mix('birds',(.22-.09*urban+(grass ? .12 : 0))*(.75+.25*sin(.38*t))*(1-.9*night)*(1-.75*rain),.55*sin(.19*t+yaw))
-    mix('urbanmarket',(.055*urban+.33*people)*(1-.6*night),.68*voicesPan)
+    mix('urbanmarket',(.045*urban+.21*people)*(1-.6*night),.68*voicesPan)
     mix('traffic',.1*urban*(1-.5*night)+.035*traffic)
     mix('passing',.23*traffic,motorPan,pitch)
     mix('water',boat ? .36+.033*v : lake ? .19 : 0)

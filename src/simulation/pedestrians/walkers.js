@@ -1,8 +1,9 @@
 import {MathUtils} from '../../../vendor/three.module.min.js'
+import {qualityFor} from '../../rendering/graphics/profiles.js'
 import {createAvatar} from '../character/avatar.js'
 
-const {sin,cos,atan2,PI,hypot}=Math
-const jackets=['#ab3930','#339a9c','#f7ead1','#293852','#914872','#558058','#5d76a8','#d97b53','#543952','#918062']
+const {sin,cos,atan2,PI}=Math
+const jackets=['#ab3930','#339a9c','#f7ead1','#293852','#914872','#558058','#5d76a8','#d97b53','#543952','#918062','#d3a041','#366054','#797383']
 
 // Join the zebra stripes to short walks along the two kerbs.
 function crossing({x,z,dx,dz,width},clear){
@@ -32,7 +33,7 @@ function shopStop({x,z,dx,dz,length},shops){
 function assign(model,path,i,shops){
   const {x,z,dx,dz,length,offset,enter,exit}=path
   model.path=path
-  model.stop=!enter&&shops&&i%2 ? shopStop(path,shops) : null
+  model.stop=path.stop||(!enter&&shops&&i%2 ? shopStop(path,shops) : null)
   model.pause=model.look=model.shift=0
   model.min=enter ? -Math.abs(enter) : 0
   model.max=exit ? length+Math.abs(exit) : length
@@ -67,49 +68,67 @@ function advance(model,dt,speed,traffic,i){
 
 export function pedestrians(parent,elevation,settings={}){
   const people=[]
-  let previous,tracks,quality
+  let previous,tracks,density
   return (paths,time,dt,player,clear,traffic)=>{
-    if(paths!==previous||quality!==settings.quality){
-      quality=settings.quality
-      const limit=quality==='low'?6:quality==='high'?18:11
-      const crossings=[]
+    const preset=qualityFor(settings,'crowds')
+    if(paths!==previous||density!==preset){
+      density=preset
+      const limit=density==='low'?8:density==='high'?26:16
+      tracks=[]
       if(traffic)for(const stripe of paths.crossings||[]){
         const walk=crossing(stripe,clear)
-        if(walk)crossings.push(walk)
-        if(crossings.length===(quality==='high'?3:1))break
+        if(walk)tracks.push(walk)
+        if(tracks.length===(density==='high'?3:1))break
       }
-      tracks=[...crossings,...paths.slice(0,limit)]
-      if(traffic&&paths.length&&tracks.length>=3)tracks.splice(crossings.length+1,0,tracks[crossings.length])
-      tracks.length=Math.min(limit,tracks.length)
+      // Adjacent entries sharing a route walk in pairs, with one leading the pace.
+      for(let i=0;i<paths.length&&tracks.length<limit;i++){
+        tracks.push(paths[i])
+        if(i%5===0&&paths.length>1&&tracks.length<limit)tracks.push(paths[i])
+      }
       previous=paths
+      const solo=j=>tracks[j]!==tracks[j-1]&&tracks[j]!==tracks[j+1]
       for(let i=0;i<tracks.length;i++){
         let model=people[i]
         if(!model){
           model=createAvatar(true)
-          model.customize({jacket:jackets[i%jackets.length],style:['bun','short','cropped'][i%3],
-            skin:['#b57049','#8c5239','#bd7953','#d19c76'][i%4],hair:i%4?'#261716':'#50423d',
-            showBackpack:i%3===1,trousers:['#243758','#534232','#474339'][i%3]})
-          model.group.scale.setScalar([.92,.99,.95,1.02,.88][i%5])
+          const k=traffic?i:i+7
+          model.customize({jacket:jackets[k%jackets.length],style:['bun','short','cropped'][k%3],
+            skin:['#b57049','#8c5239','#bd7953','#d19c76'][k%4],hair:k%4?'#261716':'#645b54',
+            showBackpack:k%5<2,backpack:['#164758','#773a33','#423546'][k%3],
+            trousers:['#243758','#534232','#474339','#403743','#756957'][k%5]})
+          model.group.scale.setScalar([.92,.99,.95,1.02,.88,.97,1.04][k%7])
           model.group.name='Walker'
+          if(!traffic)model.group.traverse(obj=>obj.layers.enable(1))
           model.pose={look:0,gesture:0}
           parent.add(model.group)
           people.push(model)
         }
         const p=model.path
+        if(p===tracks[i]&&model.group.visible)continue
         const same=p&&tracks.findIndex((q,j)=>j>=i&&p.x===q.x&&p.z===q.z&&p.length===q.length&&p.dx===q.dx&&p.dz===q.dz)
-        if(same>=i&&model.group.visible&&!p.enter&&!tracks[i].enter&&tracks[same-1]!==tracks[same]&&tracks[i]!==tracks[i-1]){
+        if(same>=i&&model.group.visible&&!p.enter&&!tracks[i].enter&&solo(same)&&solo(i)){
           ;[tracks[i],tracks[same]]=[tracks[same],tracks[i]]
-        }else assign(model,tracks[i],i,paths.storefronts)
-        model.group.visible=true
+        }else{
+          assign(model,tracks[i],i,paths.storefronts)
+          if(tracks[i]===tracks[i-1])model.shift=-(tracks[i].side??-1)*.8
+        }
       }
-      for(let i=tracks.length;i<people.length;i++)people[i].group.visible=false
+      for(let i=0;i<people.length;i++){
+        const group=people[i].group
+        group.visible=i<tracks.length
+        group.userData.companion=null
+        if(group.visible&&i&&tracks[i]===tracks[i-1]){
+          group.userData.companion=people[i-1].group
+          people[i-1].group.userData.companion=group
+        }
+      }
     }
     for(let i=0;i<tracks.length;i++){
       const model=people[i],path=tracks[i]
       const {x,z,length,enter,exit}=path
       let {dx,dz}=path
       const partner=tracks[i-1]===path?people[i-1]:null
-      const speed=path.speed??(enter?1.58:1.23+(i%5-2)*.095)
+      const speed=path.speed??(enter?1.58:1.23+sin((partner?i-1:i)*2.41)*.23)
       if(partner){
         model.at=partner.at
         model.direction=partner.direction
@@ -128,17 +147,18 @@ export function pedestrians(parent,elevation,settings={}){
         a+=dx*(at-t)
         b+=dz*(at-t)
       }
-      // Give way to the player first and then to walkers already in this lane.
-      let target=0
+      // Walk beside a companion on the kerb side, leaving the player room to pass.
+      const lane=partner?-(path.side??-1)*.8:0
+      let target=lane
       for(let j=-1;j<i;j++){
         const other=j<0?player:people[j].group.position
         const u=other.x-a,v=other.z-b
-        const along=Math.abs(u*dx+v*dz),across=v*dx-u*dz
+        const along=Math.abs(u*dx+v*dz),across=v*dx-u*dz-lane
         const room=j<0?.82:.74
         if(along>3.5||Math.abs(across)>=room)continue
         const weight=1-MathUtils.smoothstep(along,1,3.5)
-        target=(across>0?across-room:across+room)*weight
-        if(!clear(a-dz*target,b+dx*target))target=-Math.sign(target)*room*weight
+        target=lane+(across>0?across-room:across+room)*weight
+        if(!clear(a-dz*target,b+dx*target))target=lane-Math.sign(target-lane)*room*weight
         break
       }
       const old=model.shift
@@ -150,12 +170,15 @@ export function pedestrians(parent,elevation,settings={}){
       const angle=atan2(-dx,-dz)+(direction>0?turnAside:PI-turnAside)
       const turn=angle-model.group.rotation.y
       model.group.rotation.y+=atan2(sin(turn),cos(turn))*(1-Math.exp(-12*dt))
-      const chat=(partner||tracks[i+1]===path)&&sin(time*1.6+i)>.32
-      const look=chat?(partner?1:-1)*direction*.48:model.look
-      const gesture=(chat||model.pause>0)&&!crossing?(i%2?1:-1):0
+      const {companion,speaking}=model.group.userData
+      const listening=companion?.userData.speaking
+      const chat=companion&&(speaking||listening||sin(time*1.6+i)>.32)
+      const look=chat?(partner?-1:1)*(path.side??-1)*direction*.48:model.look
+      const gesture=(speaking||chat||model.pause>0)&&!listening&&!crossing?(i%2?1:-1):0
       model.pose.look=MathUtils.damp(model.pose.look,look,5,dt)
       model.pose.gesture=MathUtils.damp(model.pose.gesture,gesture,5,dt)
-      model.update(dt,model.pause>0?0:speed,model.pose,elevation)
+      model.update(dt,model.pause>0?0:speed/model.group.scale.y,model.pose,elevation)
+      if(listening)model.head.rotation.x+=.08*sin(time*6+i)
     }
   }
 }

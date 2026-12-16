@@ -55,6 +55,7 @@ export function controls(player,motion,cycle,board,sound) {
       else if(dialog.id==='settings')dialog.close()
       return
     }
+    if(e.target.matches?.('select'))return
     if(e.code==='KeyM'||e.code==='KeyC'){
       e.preventDefault()
       if(e.repeat)return

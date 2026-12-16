@@ -3,6 +3,7 @@ import {waterLevel,start} from '../city.js'
 import {roadWidths,pathWidth} from '../roads/street.js'
 import {paintCrossings} from '../roads/junctions.js'
 import {windClock,windGLSL} from '../vegetation/foliage.js'
+import {profiles,qualityFor} from '../../rendering/graphics/profiles.js'
 
 // Match the edge of the detailed ground to the coarser valley mesh.
 export const slopeColor=`
@@ -62,8 +63,6 @@ export function addHorizon(scene,{himalaya,foothills,noise},sunDir,settings) {
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
   }`
   const mirror=new T.PerspectiveCamera()
-  mirror.layers.set(0)
-  mirror.layers.enable(1)
   const reflection=new T.WebGLRenderTarget(640,400)
   const uniforms={
     ...settings.environment,panorama:{value:himalaya},hills:{value:foothills},grain:{value:noise},seconds:{value:0},
@@ -101,15 +100,18 @@ export function addHorizon(scene,{himalaya,foothills,noise},sunDir,settings) {
       float dist=length(ray);
       vec3 view=normalize(ray);
       vec2 wave=waveSlope(world.xz,seconds*.81)*mix(1.,.25,smoothstep(18.,130.,dist));
+      vec2 ripples=world.xz*vec2(2.4,6.8)+vec2(.55,-1.25)*seconds;
+      wave+=vec2(n(ripples),n(ripples+31.))*(.037+.024*rain)*(1.-smoothstep(8.,48.,dist));
       wave+=rain*vec2(n(world.xz*27.+seconds*8.),n(world.xz*26.-seconds*9.))*.035;
       vec3 normal=normalize(vec3(-wave.x,1.,-wave.y));
       vec3 r=reflect(view,normal);
       vec3 reflected=horizon(vec3(r.x,abs(r.y),r.z));
       vec4 projected=mirrorPV*vec4(world,1.);
-      vec2 uv=projected.xy/projected.w*.5+.5+wave*vec2(.12,.2);
-      if(lakeView && projected.w>0. && all(lessThan(abs(uv-.5),vec2(.495)))){
-        vec3 objects=texture2D(viewReflection,uv).rgb;
-        reflected=mix(reflected,objects,1.-smoothstep(80.,190.,dist));
+      if(lakeView && projected.w>0.){
+        vec2 uv=projected.xy/projected.w*.5+.5+wave*vec2(.12,.2);
+        vec2 edge=abs(uv-.5);
+        float fade=1.-smoothstep(.46,.5,max(edge.x,edge.y));
+        reflected=mix(reflected,texture2D(viewReflection,uv).rgb,fade*(1.-smoothstep(80.,190.,dist)));
       }
       float facing=max(0.,dot(-view,normal));
       float fresnel=.025+.975*pow(1.-facing,5.);
@@ -146,12 +148,14 @@ export function addHorizon(scene,{himalaya,foothills,noise},sunDir,settings) {
       else uniforms.rowboat.value.w=0
       uniforms.seconds.value=time
       const {x,y,z}=camera.position
-      const size=settings.profile.reflection
+      const level=qualityFor(settings,'reflections')
+      const size=profiles[level].reflection
       if(!size&&reflection.width>1)reflection.setSize(1,1)
       if(size&&size!==reflection.width)reflection.setSize(size,size*5/8)
       const nearby=!!size&&lake.visible && y>waterLevel+.02 && y<30 && x<1100 && z<1770 && z> -2650
       uniforms.lakeView.value=nearby
       if(nearby){
+        mirror.layers.set(level==='high'?0:1)
         // Reflect the camera across the level lake. The sky and the boats share this pass.
         mirror.position.set(x,2*waterLevel-y,z)
         camera.getWorldDirection(looking)
@@ -318,6 +322,9 @@ export function makeGround(scene,{paving,brick_pavement_03,asphalt_04,leafy_gras
       vec3 base=mix(grass,asphalt*(1.-gutter*(.35+.42*tufts)),smoothstep(.08,.48,mask.g));
       vec3 sidewalk=mix(texture2D(stone,p/2.5).rgb,texture2D(slate,p/3.4).rgb*.78,mask.r);
       base=mix(base,sidewalk*(.64+patches*.48+tufts*.24),smoothstep(.28,.64,mask.b));
+      float track=smoothstep(.5,.92,min(mask.g,mask.b));
+      vec3 soil=vec3(.29,.16,.079)*(.35+.82*tufts+.36*fine)+asphalt*.31;
+      base=mix(base,soil,track);
       float stripe=smoothstep(.18,.63,mask.r-.15*tufts+.07*fine)*mask.g;
       base=mix(base,vec3(.74,.72,.62),stripe*(.42+.48*fine));
       float pools=smoothstep(.6,.78,patches*.44+tufts*.41+fine*.15)*smoothstep(.15,.65,mask.g+mask.b);
@@ -339,7 +346,7 @@ export function makeGround(scene,{paving,brick_pavement_03,asphalt_04,leafy_gras
     shader.uniforms.offset={value:offset}
     shader.fragmentShader='uniform vec2 offset; uniform sampler2D brickRelief,roadRelief,grassRelief;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
       vec2 detail=mix(texture2D(grassRelief,grassUV).xy,texture2D(roadRelief,p/4.2).xy,smoothstep(.06,.54,mask.g));
-      detail=mix(detail,texture2D(brickRelief,p/2.5).xy,mask.b);
+      detail=mix(detail,texture2D(brickRelief,p/2.5).xy,mask.b*(1.-track));
       vec2 slope=(detail-.5)*vec2(1.3,-1.3)*(1.-mask.b*mask.r);
       normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));
     `)
@@ -411,7 +418,7 @@ export function makeGround(scene,{paving,brick_pavement_03,asphalt_04,leafy_gras
       ctx.stroke()
     }
     const ways=local.roads.filter(([t])=>t!=='river')
-    for (const [t,,p] of ways) if(roadWidths[t]){
+    for (const [t,,p] of ways) if(roadWidths[t]&&t!=='track'){
       ctx.lineWidth=roadWidths[t]+(roadWidths[t]>=6?4.7:2.7)
       ctx.strokeStyle='#00f'
       trace(ctx,p);ctx.stroke()
@@ -423,7 +430,8 @@ export function makeGround(scene,{paving,brick_pavement_03,asphalt_04,leafy_gras
     }
     for(const [type,name,p] of ways){
       ctx.lineWidth=pathWidth(type,name)
-      ctx.strokeStyle=roadWidths[type]||type==='runway'?'#0f0':'#00f'
+      // Cyan marks unpaved tracks, sharing the road texture's grain without tile seams.
+      ctx.strokeStyle=type==='track'?'#0ff':roadWidths[type]||type==='runway'?'#0f0':'#00f'
       trace(ctx,p);ctx.stroke()
     }
     ctx.lineCap='butt'

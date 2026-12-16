@@ -9,6 +9,7 @@ import {boating} from '../src/simulation/transport/boating.js'
 import {templeSites} from '../src/world/landmarks/temples.js'
 import {waterfalls} from '../src/world/landmarks/waterfalls.js'
 import {createMotion} from '../src/simulation/transport/rides.js'
+import {footSurface} from '../src/simulation/audio/footsteps.js'
 import {pedestrians} from '../src/simulation/pedestrians/walkers.js'
 import {createAvatar} from '../src/simulation/character/avatar.js'
 import {getHeight} from '../src/world/terrain/terrain.js'
@@ -32,6 +33,11 @@ assert(pier.outer<pier.bays&&pier.bays<pier.inner)
 assert(onDock(dockEntry.x,dockEntry.z))
 assert(onDock(dockEnd.x,dockEnd.z))
 assert(!onDock(start.x,start.z))
+assert.equal(footSurface(city,start.x,start.z),'tile')
+assert.equal(footSurface(city,dockEntry.x,dockEntry.z),'wood')
+const ground={roads:[['primary','',[-40,0,40,0]],['track','',[-40,14,40,14]]],parks:[],buildings:[]}
+const surfaceAt=z=>footSurface({nearby:()=>ground},0,z)
+assert.deepEqual([0,7,14,18].map(surfaceAt),['concrete','tile','soil','grass'])
 assert.deepEqual(approach({blocked:()=>true},dockStop),{
   x:dockStop[1],z:dockStop[2],yaw:start.yaw-Math.PI/2,pitch:.32,distance:5.35
 })

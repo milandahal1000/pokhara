@@ -19,14 +19,18 @@ export function settingsMenu(settings,apply){
     hour.setAttribute('aria-valuetext',clock.value)
     cycle.checked=settings.cycle
     for(const radio of dialog.querySelectorAll('input[type=radio]'))radio.checked=radio.value===settings[radio.name]
+    for(const select of dialog.querySelectorAll('select')){
+      select.value=settings[select.name]
+      select.options[0].textContent='Auto · '+select.querySelector('[value="'+settings.quality+'"]').textContent
+    }
     const {range,detail}=settings.profile
     description.textContent=detail+' m of close detail · '+range+' m building distance'
     dialog.dataset.light=settings.hour<5.5||settings.hour>=19?'night':settings.hour<7.5||settings.hour>17?'dusk':'day'
     dialog.dataset.weather=settings.weather
   }
   function save(){
-    const {quality,weather,hour,cycle}=settings
-    try{localStorage.setItem(key,JSON.stringify({quality,weather,hour,cycle}))}catch{}
+    const {quality,crowds,contacts,reflections,weather,hour,cycle}=settings
+    try{localStorage.setItem(key,JSON.stringify({quality,crowds,contacts,reflections,weather,hour,cycle}))}catch{}
     refresh()
   }
   document.querySelector('#settingsButton').onclick=()=>{
@@ -41,7 +45,7 @@ export function settingsMenu(settings,apply){
   dialog.onchange=e=>{
     const el=e.target
     if(el===cycle)settings.cycle=cycle.checked
-    else if(el.type==='radio')settings[el.name]=el.value
+    else if(el.type==='radio'||el.tagName==='SELECT')settings[el.name]=el.value
     save()
     if(el.name==='quality')apply()
   }

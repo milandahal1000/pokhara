@@ -534,8 +534,12 @@ export function lakeside({stone_pavers,stone_normal,stone_rough,noise},settings)
   const walkers=pedestrians(group,()=>0,settings)
   const visitor=new T.Vector3()
   const onPromenade=x=>x>=-2.44 && x<=1.77
-  const paths=[[-2.33,55],[-1.48,55.4],[1.22,122],[-2.24,128],[.96,77],[-1.63,15],[.68,149],[-.69,69]]
-    .map(([x,offset],i)=>({x,z:36,dx:0,dz:-1,length:86,offset,speed:i<2?1.16:undefined}))
+  // Stagger both directions along the promenade, with pauses near the boats and food stalls.
+  const paths=[
+    [-2.22,128], [1.22,52,36-dock.center], [-.57,77], [-1.63,15], [.68,149], [.46,65],
+    [-2.24,31,54], [-.44,120], [1.28,5], [-1.34,96], [-1.64,41], [.92,135], [-2.12,82],
+    [-.67,8], [.36,91], [.74,157], [-2.17,114], [-.32,27]
+  ].map(([x,offset,at])=>({x,z:36,dx:0,dz:-1,length:86,offset,stop:at&&{at,side:Math.sign(x)}}))
   const finish=new T.MeshStandardMaterial({roughness:.76})
   finish.onBeforeCompile=shader=>{
     shader.uniforms.grain={value:noise}

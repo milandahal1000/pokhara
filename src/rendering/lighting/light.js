@@ -1,4 +1,5 @@
 import * as T from '../../../vendor/three.module.min.js'
+import {qualityFor} from '../graphics/profiles.js'
 
 // Use the scene depth for contact shadows, including on moving people and thin handrails.
 const occlusion = `
@@ -41,14 +42,38 @@ const occlusion = `
   }
 `
 
+// Sample the sun once per corner of the fullscreen quad, instead of per pixel.
+const filmVertex = `
+  varying vec2 coord;
+  varying float glare;
+  uniform highp sampler2D depth;
+  uniform vec2 pixel,clip;
+  uniform vec3 sun;
+  uniform float lightStrength;
+  void main(){
+    coord=uv;
+    gl_Position=vec4(position.xy,0.,1.);
+    glare=0.;
+    float edge=max(abs(sun.x-.5),abs(sun.y-.5));
+    if(sun.z<=0.||edge>=.5||lightStrength<=0.)return;
+    vec2 radius=vec2(pixel.x/pixel.y,1.)*.006;
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+      float z=texture2D(depth,sun.xy+vec2(float(x),float(y))*radius).r;
+      float d=clip.x/(1.-z*(1.-clip.x/clip.y));
+      glare+=smoothstep(500.,1300.,d);
+    }
+    glare*=lightStrength*sun.z*(1.-smoothstep(.44,.5,edge))/9.;
+  }
+`
+
 const finish = `
   varying vec2 coord;
+  varying float glare;
   uniform sampler2D rgb,shadow;
   uniform highp sampler2D depth;
   uniform vec2 pixel,clip;
   uniform vec3 sun;
   uniform bool contacts;
-  uniform float lightStrength;
   float distanceAt(vec2 p){
     return clip.x/(1.-texture2D(depth,p).x*(1.-clip.x/clip.y));
   }
@@ -67,7 +92,7 @@ const finish = `
     }
     vec2 centered=coord-.5;
     float glow=length((coord-sun.xy)*vec2(pixel.y/pixel.x,1.));
-    c+=lightStrength*sun.z*vec3(1.,.62,.32)*.16*exp(-glow*3.4);
+    c+=glare*vec3(1.,.71,.44)*(.11*exp(-glow*3.4)+.24*exp(-glow*16.));
     c*=1.13-.29*dot(centered,centered);
     // Preserve texture in both sunlit white plaster and shaded wood.
     c=max(vec3(0.),c-.003);
@@ -96,20 +121,22 @@ export function lighting(renderer,camera,sun,settings){
     clip:{value:new T.Vector2(camera.near,camera.far)},pixel:{value:new T.Vector2()},
     frustum:{value:new T.Vector2()},sun:{value:new T.Vector3()}
   }
-  function pass(fragmentShader) {
+  function pass(fragmentShader,vertexShader) {
     return new T.ShaderMaterial({
       depthTest:false,depthWrite:false,uniforms,fragmentShader,
-      vertexShader:'varying vec2 coord; void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}'
+      vertexShader
     })
   }
-  const contact=pass(occlusion),film=pass(finish)
+  const contact=pass(occlusion,'varying vec2 coord; void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}')
+  const film=pass(finish,filmVertex)
   const rect=new T.Mesh(new T.PlaneGeometry(2,2),contact)
   const ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
   rect.frustumCulled=false
   const sunDirection=new T.Vector3(),inverse=new T.Quaternion()
   return scene=>{
     const {width,height}=renderer.domElement
-    const active=settings.quality!=='low'
+    const contacts=qualityFor(settings,'contacts')
+    const active=contacts!=='low'
     uniforms.contacts.value=active
     uniforms.lightStrength.value=(1-settings.environment.night.value)*(1-settings.environment.cloud.value)
     const samples=Math.min(renderer.capabilities.maxSamples,settings.profile.samples)
@@ -121,14 +148,14 @@ export function lighting(renderer,camera,sun,settings){
       frame.setSize(width,height)
       uniforms.pixel.value.set(1/width,1/height)
     }
-    const scale=settings.quality==='high' ? .75 : .5
+    const scale=contacts==='high' ? .75 : .5
     shade.setSize(active?Math.ceil(width*scale):1,active?Math.ceil(height*scale):1)
     const m=camera.projectionMatrix.elements
     uniforms.frustum.value.set(1/m[0],1/m[5])
     sunDirection.subVectors(sun.position,sun.target.position).normalize().applyQuaternion(inverse.copy(camera.quaternion).invert())
     const {x,y,z}=sunDirection
     const facing=Math.max(.01,-z)
-    uniforms.sun.value.set(.5+x*m[0]/(2*facing),.5+y*m[5]/(2*facing),facing)
+    uniforms.sun.value.set(.5+x*m[0]/(2*facing),.5+y*m[5]/(2*facing),-z)
     renderer.setRenderTarget(frame)
     renderer.render(scene,camera)
     if(active){

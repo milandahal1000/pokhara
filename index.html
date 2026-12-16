@@ -73,6 +73,27 @@
       </div>
       <small id="qualityNote" aria-live="polite"></small>
     </fieldset>
+    <details class="renderOptions">
+      <summary>Rendering &amp; crowds</summary>
+      <label>Lake reflections
+        <select name="reflections">
+          <option value="auto">Auto</option><option value="low">Sky</option>
+          <option value="medium">Lakeside</option><option value="high">Full scene</option>
+        </select>
+      </label>
+      <label>Contact shadows
+        <select name="contacts">
+          <option value="auto">Auto</option><option value="low">Off</option>
+          <option value="medium">Soft</option><option value="high">Detailed</option>
+        </select>
+      </label>
+      <label>Crowd density
+        <select name="crowds">
+          <option value="auto">Auto</option><option value="low">Quiet</option>
+          <option value="medium">Busy</option><option value="high">Lively</option>
+        </select>
+      </label>
+    </details>
     <fieldset><legend>Weather</legend>
       <div class="segments">
         <label><input type="radio" name="weather" value="clear"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>Clear</span></label>

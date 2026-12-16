@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {Group} from '../vendor/three.module.min.js'
-import {profiles,settingsFor} from '../src/rendering/graphics/profiles.js'
+import {profiles,qualityFor,settingsFor} from '../src/rendering/graphics/profiles.js'
 import {advance} from '../src/rendering/weather/weather.js'
 import {indexCity} from '../src/world/city.js'
 import {cityBlocks} from '../src/world/blocks.js'
@@ -9,6 +9,11 @@ import {junctions} from '../src/world/roads/junctions.js'
 const settings=settingsFor({quality:'constructor',hour:24,weather:'invalid'},false)
 assert.deepEqual([settings.quality,settings.hour,settings.weather],['medium',16,'clear'])
 assert.equal(settingsFor(null,true).quality,'low')
+const manual=settingsFor({quality:'low',crowds:'high',contacts:'invalid'},false)
+assert.equal(qualityFor(manual,'contacts'),'low')
+manual.quality='medium'
+assert.equal(qualityFor(manual,'reflections'),'medium')
+assert.equal(qualityFor(manual,'crowds'),'high')
 settings.hour=23.5
 advance(settings,90)
 assert.equal(settings.hour,.5)

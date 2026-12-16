@@ -220,6 +220,12 @@ input{accent-color:var(--gold);width:17px;height:17px;margin:0}
 #settings fieldset{margin:0 0 19px;border:0;padding:0}
 #settings legend,.timeCard label{font-size:14px;font-weight:650;margin-bottom:8px;padding:0}
 #qualityNote{display:block;color:#bdcdd6;font-size:12px;margin-top:7px}
+.renderOptions{margin:-6px 0 18px;padding:0 13px;background:#070e175e;border:var(--line);border-radius:12px;font-size:14px}
+.renderOptions summary{padding:12px 0;font-weight:600;cursor:pointer}
+.renderOptions summary::marker{color:var(--gold)}
+.renderOptions label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:var(--line)}
+.renderOptions select{font:inherit;color:#fff;background:#223542;border:var(--line);border-radius:8px;padding:7px;width:46%;cursor:pointer}
+.renderOptions :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .segments{display:flex;border-radius:12px;background:#070e175e;gap:3px;padding:4px;border:var(--line)}
 .segments label{flex:1;position:relative;cursor:pointer}
 .segments span{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;height:40px;color:#d3dee5;border-radius:9px}

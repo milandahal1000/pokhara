@@ -232,7 +232,7 @@ export function addStreets(roads, group, trees, blocked, obstacles, elevation) {
 
         const u = a-dz*side*.8, v = b+dx*side*.8
         if (occupied(u,v,.48)) path = null
-        else if (!path) path = {x:u,z:v,dx,dz,length:0,distance:Math.hypot(u-cx,v-cz)}
+        else if (!path) path = {x:u,z:v,dx,dz,side,length:0,distance:Math.hypot(u-cx,v-cz)}
         else {
           path.length += step
           path.distance = Math.min(path.distance,Math.hypot(u-cx,v-cz))

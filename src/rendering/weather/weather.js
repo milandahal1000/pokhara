@@ -56,6 +56,8 @@ export function weather(scene,sun,sunDir,settings){
   const drops=rainfall(scene,env)
   const warm=new T.Color(0xff9a56),moon=new T.Color(0x9ebcff),gray=new T.Color(0xc7d3de)
   const mist=new T.Color(0x8594a4),dusk=new T.Color(0xd5997b),dark=new T.Color(0x16233c)
+  sky.layers.enable(1)
+  sun.layers.enable(1)
   scene.add(sky)
   advance(settings,0,true)
   return (dt,time)=>{

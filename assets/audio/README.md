@@ -1,6 +1,6 @@
 # Sound credits
 
-These recordings illustrate Pokhara's soundscape. They come from a variety of locations. Each contributor released their recording on Freesound under [Creative Commons Zero 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+The recordings in this table illustrate Pokhara's soundscape. They come from a variety of locations. Each contributor released their recording on Freesound under [Creative Commons Zero 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 | Local clip | Recording and contributor |
 | --- | --- |
@@ -17,3 +17,9 @@ These recordings illustrate Pokhara's soundscape. They come from a variety of lo
 | traffic.mp3 | [Background of the side streets of Rhodes, scooter](https://freesound.org/people/mario1298/sounds/155777/) by mario1298 |
 
 Clips were trimmed, high-pass filtered, level adjusted, downmixed to mono and encoded as 24 kHz MP3. Continuous sounds have crossfaded loop points. The local server uses these files directly. The standalone build embeds the clips for offline playback.
+
+## Dialogue and footsteps
+
+The 26 `say-*.mp3` clips contain original English lines for pedestrians and vendors. They were synthesized offline with [Kokoro-82M ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) using the voices `af_heart`, `am_michael`, `bf_emma` and `bm_george`. The game plays the bundled clips without a speech service.
+
+The game layers synthesized heel and toe impacts over the grass and stone recordings to make wood, tile and soil sound distinct. These extra sounds use the browser's Web Audio API.

@@ -4,7 +4,7 @@ Explore Pokhara in 3D on foot, by bicycle or electric scooter, or in a rowboat o
 
 ## Play offline
 
-1. [Download Pokhara.html](https://github.com/milandahal1000/pokhara/raw/refs/heads/main/Pokhara.html) (about 82 MiB). If the browser displays code, save the page as `Pokhara.html`.
+1. [Download Pokhara.html](https://github.com/milandahal1000/pokhara/raw/refs/heads/main/Pokhara.html) (about 83 MiB). If the browser displays code, save the page as `Pokhara.html`.
 2. Open the saved file in a browser with WebGL 2 and hardware acceleration enabled.
 3. Wait for the Lakeside promenade to appear. Press **W** to walk, **B** to board a boat or **M** to open the map.
 
@@ -94,6 +94,16 @@ Press **G** or select the sliders near the speaker. Switch presets during play, 
 | Medium | 140 m | 450 m | 2K | 2K | Half resolution | 640 × 400 |
 | High | 250 m | 800 m | 4K | 4K | Three-quarter resolution | 1024 × 640 with nearby buildings |
 
+Open **Rendering & crowds** to change individual options. **Auto** follows the preset. Manual choices stay in effect when you switch presets.
+
+| Option | Choices |
+| --- | --- |
+| Lake reflections | **Sky** shows the sky and mountains. **Lakeside** adds the dock, boats and promenade. **Full scene** includes nearby streets and buildings at higher resolution. |
+| Contact shadows | **Off**, **Soft** or **Detailed** controls the shading where objects meet, such as feet on paving. |
+| Crowd density | **Quiet**, **Busy** or **Lively** allows up to 8, 16 or 26 street walkers, plus 8, 16 or 22 people on the promenade. Counts depend on available routes. |
+
+For more people on a slower computer, try **Low** with **Lively** crowds. If the frame rate drops near the water, switch reflections to **Sky**.
+
 The distances are approximate because buildings load together in 100 m blocks. Higher settings also add more people, traffic, foliage, rain and waterfall spray. High loads a 4K asphalt map. Other surface textures retain their original resolution up to the preset limit. The renderer adjusts pixel density automatically when frame times change. High can use substantially more graphics memory.
 
 Choose **Clear**, **Cloudy** or **Rain**. Rain builds gradually, and wet roads dry after the shower. Drag **Time of day** to set the light and pause the clock. Check **Day & night cycle** to resume it. A full day takes 36 minutes of simulation time. Try Sarangkot at sunrise, Hallan Chowk after dark and the Lakeside promenade in the rain.
@@ -112,7 +122,11 @@ Search **waterfall** for the seven waterfall stops or **temple** for mapped shri
 
 Choose **Lakeside** or search for **Fewa Lake**. Follow the **Phewa Lake BOATING** sign from the promenade onto the wooden Lakeside Boat Dock, then press **B** to board from either open side. You can also choose **Lakeside Boat Dock** on the map. The existing **B** shortcut still boards the nearest of 12 moored boats from the promenade. Hold **W** to row, **S** to reverse, **A** or **D** to turn, **Shift** to row faster and **Space** to brake. On touchscreens use the joystick, boost and brake. You can look around while coasting. The boat stays on Phewa Lake and stops short of the shore and islands. **Return to dock** takes you back to your boarding spot. To explore the island on foot, choose **Tal Barahi Temple** from the map.
 
-Audio starts after the first key press, click or tap. Listen for footsteps, birds, wind, conversations, passing vehicles, pedals, the scooter, oars, rain, temple bells and rushing water. The speaker button remembers your mute setting in this browser. The [sound recordings and credits](assets/audio/README.md) come from several locations and illustrate the scene.
+Audio starts after the first key press, click or tap. Walk near a pair of people on the promenade to hear short English conversations. Visit a street food cart to hear its vendor call out. Voices get quieter as you walk away and move between the left and right channels as you turn. The game includes 26 lines in four synthetic voices and plays them offline.
+
+Walk from the tiled promenade onto the wooden dock to hear the footsteps change. Paved roads, dirt tracks and grass have distinct sounds too. Jumps use the surface you land on. Surface types are inferred from the map and scene geometry.
+
+Listen for birds, wind, passing vehicles, pedals, the scooter, oars, rain, temple bells and rushing water. The speaker button remembers your mute setting in this browser. See the [sound credits](assets/audio/README.md) for sources.
 
 ## Exploring Pokhara
 

@@ -191,6 +191,11 @@ export function createAvatar(compact=false) {
   shape(head,"skin",[[8,0.63,0.6,-10,0,0.44],[8.6,1.7,1.2,-10.4,0,0.68],
     [9.1,1.25,1.32,-10.7],[10,0.83,1.3,-10.36],[12.5,0.76,0.96,-9.52],[14.2,1.1,0.65,-9.8]],0.92)
   oval(head,"lip",0,5.85,-9.77,1.9,0.47,0.44)
+  const mouth=compact&&joint(head,0,6.2,-10.13)
+  if(mouth){
+    oval(mouth,"#32151b",0,0,0,1.86,.71,.17)
+    mouth.visible=false
+  }
   cord(head,"mouth",0.135,[-2.8,6.4,-9.62],[-1,6.3,-10.13],[0,6.21,-10.16],[1,6.3,-10.13],[2.8,6.52,-9.62])
   for (const s of [-1,1]) {
     oval(head,"skin",s*8.6,10,0,1.25,2.7,1.24,-s*0.13,-0.17)
@@ -357,6 +362,12 @@ export function createAvatar(compact=false) {
     head.rotation.x = -0.86*chest.rotation.x + 0.025*cos(time*1.6)
     head.rotation.y = -0.7*chest.rotation.y + 0.08*sin(time*0.92)*(1-moving)
     head.rotation.y += lean*.095 + (motion?.look||0)
+    if(mouth){
+      const open=group.userData.mouth||0
+      mouth.visible=open>.08
+      mouth.scale.set(1-.18*open,open,1)
+      mouth.position.y=6.2-.45*open
+    }
     pack.position.y = 0.7*moving*bounce
     for (const {s,arm,forearm,thigh,shin,foot} of limbs) {
       const t = s === 1 ? phase : (phase+0.5)%1
