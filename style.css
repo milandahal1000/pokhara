@@ -15,7 +15,8 @@ canvas{display:block;touch-action:none}
 #atlas canvas:active,.preview canvas:active{cursor:grabbing}
 #hud{pointer-events:none;--mini:clamp(162px,14vw,214px)}
 #hud :is(button,a,#stick){pointer-events:auto}
-#loading{display:grid;place-items:center;z-index:3;background:#18242b;color:var(--gold);font-weight:600;padding:24px;text-align:center}
+#loading{display:grid;place-content:center;gap:16px;z-index:3;background:#18242b;color:var(--gold);font-weight:600;padding:24px;text-align:center}
+#loading a{color:white}
 .glass,dialog,#stick,#notice{background:var(--glass);backdrop-filter:blur(18px);border:var(--line);box-shadow:0 5px 20px #0002,0 1px 4px #0001}
 button.glass:hover{background:#192c36}
 .place{position:absolute;display:flex;align-items:center;gap:14px;top:var(--pad);left:var(--pad);border-radius:18px;padding:13px 23px 13px 17px}

@@ -104,26 +104,15 @@ export function createSound(scene,city,settings={}){
     loop.rate.setTargetAtTime(rate,t,.09)
   }
 
-  let stride=1,foot=1,airborne=false,lastCrank=0,lastImpact=0
+  let lastCrank=0,lastImpact=0
   let refresh=0,grass=false,nextBell=0
-  function update(dt,{x,z,yaw},{mode,air,crank,impact},speed,fallsDistance=Infinity){
+  function update(dt,{x,z,yaw},{mode,air,land,footfall,crank,impact},speed,fallsDistance=Infinity){
     if(muted||!ctx||ctx.state!=='running')return
     speech.animate()
     const boat=mode==='boat',walk=mode==='walk',v=abs(speed)
     if(impact>lastImpact+.09)voice(boat?'wood':'soil',false,Math.min(1,impact*1.2),0,boat ? .76 : .90)
     lastImpact=impact
-    // Match the two contacts in the avatar's stride. Suppress steps in midair.
-    if(walk&&!air&&v>.08){
-      const run=unit((v-2.8)/4.2)
-      stride+=dt*v*100*(.51-.19*run)/(39+6*run)
-    }else stride=1
-    const landing=walk&&airborne&&!air
-    if(landing||(walk&&!air&&v>.08&&stride>=1)){
-      foot=-foot
-      footstep(voice,footSurface(city,x,z),foot,landing,v)
-      stride%=1
-    }
-    airborne=walk&&air>0
+    if(walk&&!air&&footfall)footstep(voice,footSurface(city,x,z),footfall,land===1,v)
     // The oars can move when turning in place, or stay still while coasting.
     if(boat&&crank!==lastCrank){
       const stroke=Math.trunc(crank/(2*PI))

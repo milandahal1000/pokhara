@@ -6,7 +6,7 @@ Explore Pokhara in 3D on foot, by bicycle or electric scooter, or in a rowboat o
 
 1. [Download Pokhara.html](https://github.com/milandahal1000/pokhara/raw/refs/heads/main/Pokhara.html) (about 83 MiB). If the browser displays code, save the page as `Pokhara.html`.
 2. Open the saved file in a browser with WebGL 2 and hardware acceleration enabled.
-3. Wait for the Lakeside promenade to appear. Press **W** to walk, **B** to board a boat or **M** to open the map.
+3. Wait for the Lakeside promenade to appear. Press **W** to jog, **B** to board a boat or **M** to open the map.
 
 The file includes the game, Three.js, map data, textures and sound recordings. You can copy it to another computer and play without an internet connection, server or account.
 
@@ -55,6 +55,7 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 | --- | --- |
 | The terminal says the address is already in use | Replace `8080` with `8081` in the server command and open [http://127.0.0.1:8081/](http://127.0.0.1:8081/). |
 | The browser shows a directory listing or missing files | Stop the server and restart it from the folder containing `index.html`. If you downloaded a ZIP, extract it first. |
+| Startup stalls | If a JavaScript module fails, the server version switches to `Pokhara.html` automatically. If another file stalls, choose **Open the bundled game** after 15 seconds. The standalone version offers **Reload game** instead. |
 | Edits do not appear | Use the local server URL. Opening `index.html` directly redirects to the last standalone build. Hard-refresh with **Ctrl+Shift+R** or **Cmd+Shift+R**. |
 | The game reports a WebGL error or runs slowly | Enable hardware acceleration, restart the browser and check that WebGL 2 is available. Press **G**, select **Low**, then choose **Resume**. A smaller window can help too. |
 
@@ -62,8 +63,9 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 
 | Action | Desktop | Touch |
 | --- | --- | --- |
-| Move relative to the camera | WASD or arrow keys | Left joystick |
-| Run or boost while riding | Hold Shift while moving | Toggle the runner button |
+| Jog relative to the camera | WASD or arrow keys | Push the left joystick fully |
+| Walk slowly | Hold Z while moving | Push the joystick partway |
+| Sprint or boost while riding | Hold Shift while moving | Toggle the runner button |
 | Jump on foot | Space | Up arrow button |
 | Walk from Lakeside onto the signed wooden boat dock | WASD or arrow keys | Joystick |
 | Board from the Lakeside dock | B | Board boat |
@@ -83,6 +85,8 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 | Customize | C or Character | Person icon |
 | Travel | M or the minimap | Map icon or minimap |
 | Fullscreen | F or the corners icon | Corners icon when supported |
+
+On foot, the character builds speed, leans through turns and takes a short distance to stop. Reverse direction to plant a foot and pivot. A running jump carries your takeoff speed with limited steering in the air. The camera eases back as you sprint.
 
 Click the 3D view to hide the pointer and look freely. Press **G**, **M** or **C** to open a menu with a visible pointer. Closing the menu restores mouse look if it was active. If the browser requires a new click, click the scene again. You can still drag to look if pointer capture is unavailable.
 

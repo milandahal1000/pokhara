@@ -2,6 +2,7 @@ import {message,controls} from './src/interface/controls.js'
 import * as T from './vendor/three.module.min.js'
 import {pedestrians} from './src/simulation/pedestrians/walkers.js'
 import {createAvatar} from './src/simulation/character/avatar.js'
+import {locomotion} from './src/simulation/character/locomotion.js'
 import {indexCity,start,waterLevel} from './src/world/city.js'
 import {addHorizon} from './src/world/terrain/landscape.js'
 import {districts} from './src/world/district.js'
@@ -44,6 +45,8 @@ function contact() {
 }
 
 async function main(){
+  const status=$('#loading span')
+  status.textContent='Loading the map and textures…'
   const renderer=new T.WebGLRenderer({canvas:view,antialias:false,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
@@ -52,6 +55,12 @@ async function main(){
     window.town || fetch('data/city.json').then(r=>r.json()),
     window.heights || fetch('data/heights.json').then(r=>r.json()),loadTextures(settings)
   ])
+  // Let the browser paint each stage before building the scene and compiling shaders.
+  const paint=label=>{
+    status.textContent=label
+    return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  }
+  await paint('Building Lakeside…')
   const {textures}=pack
   delete window.images
   setLeaves(textures.leaves)
@@ -92,6 +101,8 @@ async function main(){
   const world=districts({city,scene,player,sky,shore,textures,market,traffic,elevation,settings})
   const {rebuild,open}=world
   const body=landBody(player,avatar.group,motion,world.passable)
+  const walk=locomotion(player,avatar.group,motion,body)
+  let pullback=0
   settingsMenu(settings,()=>{
     screen.change()
     pack.change()
@@ -102,6 +113,7 @@ async function main(){
   })
   function setMode(mode){
     motion.setMode(mode)
+    pullback=0
     player.boating=mode==='boat'
     if(!player.boating)boats.dock()
     shadow.visible=!player.boating
@@ -117,9 +129,10 @@ async function main(){
     ride.querySelector('use').setAttribute('href',mode==='scooter'?'#scooter':'#bike')
     jump.querySelector('use').setAttribute('href',riding?'#brake':'#leap')
     jump.setAttribute('aria-label',riding?'Brake':'Jump')
-    $('#sprint').setAttribute('aria-label',riding?'Boost':'Run')
-    $('#moveHint').textContent=player.boating?'Row / steer':riding?'Ride / steer':'Move'
-    $('#runHint').textContent=riding?'Boost':'Run'
+    $('#sprint').setAttribute('aria-label',riding?'Boost':'Sprint')
+    $('#moveHint').textContent=player.boating?'Row / steer':riding?'Ride / steer':'Jog'
+    $('#walkHint').hidden=riding
+    $('#runHint').textContent=riding?'Boost':'Sprint'
     $('#jumpHint').textContent=riding?'Brake':'Jump'
     avatar.group.rotation.set(0,-player.yaw,0)
     shadow.scale.y=riding?2:1
@@ -137,7 +150,7 @@ async function main(){
   }
   function cycle(){
     if(player.boating)return board()
-    if(motion.air)return
+    if(motion.air||motion.vertical)return
     const mode={walk:'bike',bike:'scooter',scooter:'walk'}[motion.mode]
     setMode(mode)
     if(motion.vehicle&&!body.fits(player.x,player.z,player.yaw)){
@@ -179,36 +192,21 @@ async function main(){
   const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
   function move(dt){
     const boost=pressed('ShiftLeft','ShiftRight')||input.sprint
-    let f=clamp(pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')-stick.y,-1,1)
-    let side=clamp(pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')+stick.x,-1,1)
-    const {vehicle}=motion
-    const {x,z}=player
+    const f=clamp(pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')-stick.y,-1,1)
+    const side=clamp(pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')+stick.x,-1,1)
     player.yaw+=dt*1.85*(pressed('KeyE')-pressed('KeyQ'))
     if(player.boating)return boats.row(dt,f,side,boost,pressed('Space','Brake'))
     if(body.rebound(dt))return 0
-    let speed=boost?7:2.8
-    if(vehicle){
-      motion.accelerate(dt,f,boost,pressed('Space','Brake'))
-      player.yaw+=dt*side*1.85
-      if(side||motion.speed)body.steer()
-      avatar.group.rotation.z=T.MathUtils.damp(avatar.group.rotation.z,-side*motion.speed*.016,7,dt)
-      f=1;side=0;speed=motion.speed
-    }
-    if((!speed&&!motion.skid)||(!f&&!side)){
-      motion.speed=0
-      return 0
-    }
-    const heading=vehicle?-avatar.group.rotation.y:player.yaw
-    const sin=Math.sin(heading),cos=Math.cos(heading)
-    const step=dt*speed/Math.max(1,Math.hypot(f,side))
-    const dx=(sin*f+cos*side)*step,dz=(-cos*f+sin*side)*step
-    const actual=body.move(dx,dz,dt)
-    if(!actual)return 0
-    if(vehicle)motion.spin(Math.sign(speed)*actual*dt)
-    else{
-      const turn=Math.atan2(x-player.x,z-player.z)-avatar.group.rotation.y
-      avatar.group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))
-    }
+    if(!motion.vehicle)return walk(dt,f,side,boost,keys.has('KeyZ'))
+    motion.accelerate(dt,f,boost,pressed('Space','Brake'))
+    const {speed}=motion
+    player.yaw+=dt*side*1.85
+    if(side||speed)body.steer()
+    avatar.group.rotation.z=T.MathUtils.damp(avatar.group.rotation.z,-side*speed*.016,7,dt)
+    if(!speed&&!motion.skid)return 0
+    const heading=-avatar.group.rotation.y,step=dt*speed
+    const actual=body.move(Math.sin(heading)*step,-Math.cos(heading)*step,dt)
+    if(actual)motion.spin(Math.sign(speed)*actual*dt)
     return actual
   }
   let last=0,time=0
@@ -244,7 +242,9 @@ async function main(){
     const {pitch,distance}=input
     const sin=Math.sin(yaw),cos=Math.cos(yaw)
     const target=y+(player.boating?1.07:1.68)+motion.air*.36,rise=Math.tan(pitch)
-    let arm=distance*Math.cos(pitch)
+    const extra=motion.mode==='walk' ? .75*T.MathUtils.smoothstep(speed,1.6,7.1) : 0
+    pullback=T.MathUtils.damp(pullback,extra,5,dt)
+    let arm=(distance+pullback)*Math.cos(pitch)
     for(let k=.32;k<arm+.18;k+=.24){
       const a=x-k*sin,b=z+k*cos
       if(world.occludes(a,target+k*rise,b)){
@@ -274,11 +274,17 @@ async function main(){
     coins(time,player)
     render(scene)
   }
+  await paint('Rendering the first view…')
   frame(0)
   $('#loading').remove()
   renderer.setAnimationLoop(frame)
 }
 main().catch(error=>{
   console.error(error)
-  $('#loading').textContent='Unable to load Pokhara. Open Pokhara.html in a browser with WebGL 2 enabled. '+error.message
+  const backup=$('#loading a')
+  if(!backup)return
+  backup.hidden=false
+  const reason=error.message||'A game file failed to load.'
+  $('#loading span').textContent='Unable to load Pokhara. '+reason+
+    (/WebGL/i.test(reason)?' Enable hardware acceleration in a browser with WebGL 2.':'')
 })

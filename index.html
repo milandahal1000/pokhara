@@ -28,7 +28,7 @@
  <symbol id="brake" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 8v5m0 2.8v.1M4 5a11 11 0 0 0 0 14m16 0a11 11 0 0 0 0-14"/></symbol>
  <symbol id="sprint-icon" viewBox="0 0 24 24"><circle cx="16" cy="4" r="2"/><path d="m5 10 3-3h5l3 5h4m-7-5-4 7 5 2 1 6M9 14l-3 5H2"/></symbol>
 </svg>
-<canvas id="view" tabindex="0" aria-label="3D Pokhara. Move with WASD or the arrow keys. Space to jump or brake. V to switch between walking, bicycle and electric scooter. B to board at Lakeside or return to the dock. Click to capture the mouse, move to look, Esc to release. Scroll to zoom. G for settings and M for the map."></canvas>
+<canvas id="view" tabindex="0" aria-label="3D Pokhara. Jog with WASD or the arrow keys. Hold Z to walk or Shift to sprint. Space to jump or brake. V to switch between walking, bicycle and electric scooter. B to board at Lakeside or return to the dock. Click to capture the mouse, move to look, Esc to release. Scroll to zoom. G for settings and M for the map."></canvas>
 <div id="hud">
   <div class="place glass">
     <svg class="peaks" viewBox="0 0 54 46" aria-hidden="true"><circle cx="36" cy="10" r="5" stroke="none" fill="currentColor"/><path d="m2 35 18-29 12 20 6-10 14 19H2Zm11-17 6 2.5 4-5 5 3.5M32 26l-5 9M10 41h34" stroke-width="2.7"/></svg>
@@ -48,14 +48,15 @@
   <button id="mini" aria-label="Open city map" title="Open city map (M)"><canvas width="380" height="380"></canvas><span>N</span></button>
   <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
   <div class="hints glass">
-    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span id="moveHint">Move</span></div>
-    <div><kbd>Shift</kbd> <span id="runHint">Run</span></div>
+    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span id="moveHint">Jog</span></div>
+    <div id="walkHint"><kbd>Z</kbd> Walk</div>
+    <div><kbd>Shift</kbd> <span id="runHint">Sprint</span></div>
     <div><kbd>Space</kbd> <span id="jumpHint">Jump</span></div>
     <div><svg><use href="#mouse"/></svg><span id="lookHint">Click to look</span></div>
   </div>
   <div id="stick"><div></div></div>
   <button id="jump" class="glass" aria-label="Jump"><svg><use href="#leap"/></svg></button>
-  <button id="sprint" class="glass" aria-label="Run" aria-pressed="false"><svg><use href="#sprint-icon"/></svg></button>
+  <button id="sprint" class="glass" aria-label="Sprint" aria-pressed="false"><svg><use href="#sprint-icon"/></svg></button>
   <div id="notice" role="status" hidden></div>
 </div>
 <div id="arrival" hidden>
@@ -143,10 +144,28 @@
     </section>
   </div>
 </dialog>
-<div id="loading" role="status">Loading Pokhara…</div>
+<div id="loading" role="status">
+  <span>Starting Pokhara…</span>
+  <a href="" hidden>Reload game</a>
+</div>
+<script>
+  setTimeout(()=>{
+    const retry=document.querySelector('#loading a')
+    if(retry)retry.hidden=false
+  },15000)
+</script>
 <script type="module">
   if (location.protocol === 'file:') location.replace('Pokhara.html')
-  else import('./main.js')
+  else {
+    const backup=document.querySelector('#loading a')
+    backup.href='Pokhara.html'
+    backup.textContent='Open the bundled game'
+    import('./main.js').catch(error=>{
+      console.error(error)
+      document.querySelector('#loading span').textContent='Opening the bundled game…'
+      location.replace(backup.href)
+    })
+  }
 </script>
 </body>
 </html>

@@ -35,6 +35,7 @@ export function landBody(player,group,motion,open){
   function rebound(dt){
     const kick=motion.recoil
     if(!kick)return false
+    if(!motion.vehicle)motion.stopWalking()
     // Dissipate the normal impulse over 160 ms without turning the rider around.
     const left=Math.max(0,kick.time-dt)
     const distance=kick.speed*(kick.time**2-left**2)/.32
@@ -80,6 +81,7 @@ export function landBody(player,group,motion,open){
       const dot=dx*normal.x+dz*normal.z
       if(!dot){
         motion.speed=motion.skid=0
+        if(!motion.vehicle)motion.stopWalking()
         break
       }
       let impact=Math.abs(motion.speed*dot)/distance
@@ -91,6 +93,10 @@ export function landBody(player,group,motion,open){
         motion.speed-=impulse*forward
         motion.skid-=impulse*right
         if(Math.abs(motion.speed)<.08)motion.speed=0
+      }else{
+        const impulse=motion.vx*normal.x+motion.vz*normal.z
+        motion.vx-=impulse*normal.x
+        motion.vz-=impulse*normal.z
       }
       if(impact>4&&motion.impact<.08&&Math.abs(dot)>.90*distance){
         const sign=-Math.sign(dot)

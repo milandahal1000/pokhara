@@ -321,20 +321,46 @@ export function createAvatar(compact=false) {
     const motor = motion?.mode === 'motorcycle'
     const rowing = motion?.mode === 'boat', ride = bike || scooter || rowing || motor
     const pull = rowing ? sin(motion.crank) : 0
-    const tuck = Math.min(1, (motion?.air || 0)*1.3), land = motion?.land || 0
+    const walking = !compact && motion?.mode === 'walk'
+    const drive = walking ? motion.drive || 0 : 0, turn = walking ? motion.turn || 0 : 0
+    const air = motion?.air || 0, tuck = THREE.MathUtils.smoothstep(air,0,.6)
+    const land = motion?.land || 0, compression = 4*land*(1-land)
     if (ride) moving = run = speed = 0
-    moving = THREE.MathUtils.damp(moving,Math.min(speed/1.3,1),16,dt)
-    run = THREE.MathUtils.damp(run,THREE.MathUtils.clamp((speed-2.8)/4.2,0,1),10,dt)
-    const stance = 0.51 - 0.19*run, reach = 39 + 6*run
-    phase = (phase + dt*speed*50*stance/reach) % 1
-    const swing = cos((phase+0.08*run)*2*PI)*moving
-    const bounce = cos(4*PI*(phase-stance/2))
+    const amount = walking ? THREE.MathUtils.clamp(speed/1.55,0,1)**.65 : Math.min(speed/1.3,1)
+    moving = THREE.MathUtils.damp(moving,amount,16,dt)
+    const gait = walking
+      ? .6*THREE.MathUtils.clamp((speed-1.55)/1.75,0,1) + .4*THREE.MathUtils.clamp((speed-3.3)/3.8,0,1)
+      : THREE.MathUtils.clamp((speed-2.8)/4.2,0,1)
+    run = THREE.MathUtils.damp(run,gait,walking ? 12 : 10,dt)
+    const stance = walking ? .53-.29*run : .51-.19*run
+    const reach = walking ? 37+4*run : 39+6*run
+    // During stance the ankle travels twice its reach in cm. Match that to
+    // ground travel, shortening the steps at low speed and stepping into turns.
+    const pivot = Math.abs(turn)*(1-moving)
+    const rate = speed*50*stance/reach
+    if (motion && !compact) motion.footfall = 0
+    if (walking && (air || land === 1)) {
+      // Freeze the takeoff stride, then extend the leading foot on descent.
+      if (motion.vertical < 0 || !air) phase = Math.round(phase*2)*.5%1
+      if (!air) motion.footfall = phase === 0 ? 1 : -1
+    } else if (walking && moving+pivot < .02) {
+      phase = phase < .5 ? .25 : .75
+    } else {
+      const cadence = walking ? Math.max(rate/Math.max(.12,moving),1.7*pivot) : rate
+      const next = phase + dt*cadence
+      if (walking && Math.floor(next*2) !== Math.floor(phase*2)) motion.footfall = next >= 1 ? 1 : -1
+      phase = next%1
+    }
+    const swing = cos((phase+0.08*run)*2*PI)*moving*(1-tuck)
+    const bounce = cos(4*PI*(phase-stance/2))*(1-tuck)
+    const shift = sin(phase*2*PI)*(moving+pivot)*(1-tuck)
     const breath = sin(time*2.2)
-    hips.position.y = 92 - moving*(5.5+3*run-(4.5-10*run)*bounce)
-    hips.position.x = sin(phase*2*PI)*moving*2 + (1-moving)*sin(time)*0.6
+    const bob = walking ? 3.5-8*THREE.MathUtils.smoothstep(run,0,.75) : 4.5-10*run
+    hips.position.y = 92 - moving*(5.5+3*run-bob*bounce)
+    hips.position.x = 2*shift + (1-moving)*sin(time)*0.6
     chest.rotation.x = -0.015 - moving*0.055 - 0.16*run + 0.012*breath
     chest.rotation.y = -swing*(0.11+0.16*run)
-    chest.rotation.z = 0.03*moving*sin(2*PI*phase)
+    chest.rotation.z = 0.03*shift
     // Project the local terrain gradient onto the walking and lateral axes.
     let grade=0, bank=0
     const yaw=group.rotation.y, delta=yaw-facing
@@ -353,10 +379,11 @@ export function createAvatar(compact=false) {
       hips.position.set(0, motor ? 90 : bike ? 96 : 103, 0)
       chest.rotation.x = motor ? -.2 : bike ? -.35 : -.08
     } else {
-      hips.position.y -= 11*land + Math.abs(bank)*9.25 + Math.abs(grade)*moving*12
-      chest.rotation.x -= .14*tuck + .16*land + grade*.24*moving
-      chest.rotation.z += .038*lean + .014*sin(time*1.62)*(1-moving)
-      chest.rotation.y += (motion?.look||0)*.27
+      const slopeDrop = walking && grade<0 ? 30 : 12
+      hips.position.y -= 11*compression + 4*Math.abs(drive) + Math.abs(bank)*9.25 + Math.abs(grade)*moving*slopeDrop
+      chest.rotation.x -= .14*tuck + .16*compression + .15*drive + grade*.24*moving
+      chest.rotation.z += (walking ? -turn*(.05+.15*run) : .038*lean) + .014*sin(time*1.62)*(1-moving)
+      chest.rotation.y += (motion?.look||0)*.27 - .17*turn
     }
     if(motion?.impact){
       chest.rotation.x-=.32*motion.impact
@@ -365,7 +392,8 @@ export function createAvatar(compact=false) {
     chest.scale.y = 1 + 0.004*breath
     head.rotation.x = -0.86*chest.rotation.x + 0.025*cos(time*1.6)
     head.rotation.y = -0.7*chest.rotation.y + 0.08*sin(time*0.92)*(1-moving)
-    head.rotation.y += lean*.095 + (motion?.look||0)
+    head.rotation.y += (walking ? -.32*turn : lean*.095) + (motion?.look||0)
+    head.rotation.z = walking ? -.5*chest.rotation.z : 0
     if(mouth){
       const open=group.userData.mouth||0
       mouth.visible=open>.08
@@ -373,13 +401,18 @@ export function createAvatar(compact=false) {
       mouth.position.y=6.2-.45*open
     }
     pack.position.y = 0.7*moving*bounce
+    const lead = phase < .25 || phase >= .75 ? 1 : -1
     for (const {s,arm,forearm,thigh,shin,foot} of limbs) {
       const t = s === 1 ? phase : (phase+0.5)%1
       const p = Math.min(1,t/stance), u = Math.max(0,(t-stance)/(1-stance))
       let tilt = moving*(0.19*(1-p)**4 - (0.5+0.4*run)*p**4*(1-u)**2 + 0.19*u**2)
-      let lift = moving*sin(PI*u)*(9+26*run)*(1+0.36*cos(PI*u))
+      let lift = sin(PI*u)*(moving*(9+26*run)*(1+0.36*cos(PI*u)) + 8*pivot)
       const stride = u ? -cos(PI*u) - (0.2+0.22*run)*sin(2*PI*u) : 1-2*p
       let forward = moving*reach*stride + (1-moving)*s*2.6
+      if (walking) {
+        // Roll about the contacting end of the sole without dragging it.
+        forward += (tilt > 0 ? 8 : -18)*(cos(tilt)-1) - 9*sin(tilt) - 7*run
+      }
       if (rowing) {
         lift = 11
         forward = 54
@@ -394,9 +427,10 @@ export function createAvatar(compact=false) {
         lift = 13
         forward = 14*s - 3
       } else if (tuck) {
-        lift = lift*(1-tuck) + (19+7*s)*tuck
-        forward = forward*(1-tuck) + 17*s*tuck
-        tilt -= .22*tuck
+        const rising = THREE.MathUtils.clamp((motion.vertical || 0)/4,-1,1)
+        lift = lift*(1-tuck) + (20+10*s*lead*rising)*tuck
+        forward = forward*(1-tuck) + (18+9*run)*s*lead*tuck
+        tilt = tilt*(1-tuck) - (.29-.17*s*lead)*tuck
       }
       // Two-link inverse kinematics: plant the sole, then roll off the toe.
       lift+=forward*grade+s*9.25*bank
@@ -408,7 +442,7 @@ export function createAvatar(compact=false) {
       shin.rotation.x = -bend
       foot.rotation.x = tilt - thigh.rotation.x + bend + Math.atan(grade)
       foot.rotation.z = Math.atan(bank)
-      foot.rotation.y = -s*(0.11-0.08*moving)
+      foot.rotation.y = -s*(0.11-0.08*moving) - .4*turn*(1-moving)*sin(PI*u)
       if (rowing) {
         arm.rotation.set(.36+.34*pull,0,.16*s)
         forearm.rotation.set(1.88-.36*pull+.23*cos(motion.crank),0,-.13*s)
@@ -419,8 +453,8 @@ export function createAvatar(compact=false) {
         forearm.rotation.set(motor ? 1.11 : bike ? .72 : .98,0,-.02*s)
         continue
       }
-      arm.rotation.z = s*(0.215 + 0.022*moving + .49*tuck)
-      arm.rotation.x = -0.15 - 0.33*run - s*swing*(0.46+0.28*run) + 0.018*breath - s*.68*tuck
+      arm.rotation.z = s*(0.215 + 0.022*moving + .49*tuck + .16*compression + .10*Math.abs(turn))
+      arm.rotation.x = -0.15 - 0.33*run - s*swing*(0.46+0.28*run) + 0.018*breath - s*lead*.68*tuck
       forearm.rotation.x = 0.29 + moving*0.19 + run*0.88 - s*swing*0.2 + .28*tuck
       forearm.rotation.z = -s*0.24
       const gesture=motion?.gesture||0

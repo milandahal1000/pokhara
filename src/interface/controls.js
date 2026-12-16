@@ -58,6 +58,7 @@ export function controls(player,motion,cycle,board,sound) {
   function clear(){
     keys.clear()
     pointers.clear()
+    if(motion.mode==='walk')motion.stopWalking()
     releaseStick()
     if(locked())document.exitPointerLock()
   }

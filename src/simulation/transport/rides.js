@@ -97,32 +97,36 @@ export function vehicle(parent,bike,motor=false) {
 
 export function createMotion(parent) {
   const bike=vehicle(parent,true),scooter=vehicle(parent,false)
-  let vertical=0
   return {
-    mode:'walk',air:0,land:0,speed:0,skid:0,crank:0,impact:0,
+    mode:'walk',air:0,land:0,vertical:0,speed:0,skid:0,crank:0,impact:0,
+    vx:0,vz:0,turn:0,drive:0,
+    stopWalking(){
+      this.vx=this.vz=this.turn=this.drive=this.speed=0
+    },
     setMode(mode){
       this.mode=mode
       this.recoil=null
-      vertical=this.speed=this.skid=this.crank=this.air=this.land=this.impact=0
+      this.stopWalking()
+      this.vertical=this.skid=this.crank=this.air=this.land=this.impact=0
       bike.frame.visible=mode==='bike'
       if(bike.frame.visible)bike.spin(0,0)
       scooter.frame.visible=mode==='scooter'
       this.vehicle=mode==='bike'?bike:mode==='scooter'?scooter:null
     },
     jump(){
-      if(this.mode!=='walk'||vertical||this.air)return false
-      vertical=4.35
+      if(this.mode!=='walk'||this.vertical||this.air)return false
+      this.vertical=4.35
       this.land=0
       return true
     },
     step(dt,groundChange){
       this.impact=Math.max(0,this.impact-dt*2.8)
       this.land=Math.max(0,this.land-dt*5)
-      if(!vertical&&!this.air)return
-      this.air+=dt*(vertical-4.905*dt)-groundChange
-      vertical-=9.81*dt
+      if(!this.vertical&&!this.air)return
+      this.air+=dt*(this.vertical-4.905*dt)-groundChange
+      this.vertical-=9.81*dt
       if(this.air<=0){
-        vertical=this.air=0
+        this.vertical=this.air=0
         this.land=1
       }
     },
