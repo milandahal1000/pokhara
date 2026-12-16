@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {Vector3} from '../vendor/three.module.min.js'
 import {createAvatar} from '../src/simulation/character/avatar.js'
+import {createMotion} from '../src/simulation/transport/rides.js'
 
 const avatar=createAvatar(), motion={mode:'walk'}
 const chest=avatar.head.parent, hips=chest.parent
@@ -69,4 +70,32 @@ for (const mode of ['bike','scooter','boat']){
   Object.assign(motion,{mode,crank:2})
   tick(5)
   assert.equal(motion.footfall,0,'Riding does not trigger steps')
+}
+
+const jump=createMotion(avatar.group)
+const soles=()=>avatar.limbs.map(({foot})=>Math.min(sole(foot,8).y,sole(foot,-18).y))
+for(const speed of [0,7.1]){
+  jump.setMode('walk')
+  jump.speed=speed
+  function frame(){
+    jump.step(1/60,0)
+    avatar.update(1/60,speed,jump)
+  }
+  for(let i=0;i<90;i++)frame()
+  jump.jump()
+  let landings=0
+  for(let i=1;i<=64;i++){
+    frame()
+    if(i===4&&!speed){
+      assert(hips.position.y<81&&soles().every(y=>Math.abs(y)<.01),'Bend both knees without lifting the feet')
+    }
+    if(i===7)assert(Math.min(...soles())<.015,'One foot pushes against the ground until liftoff')
+    if(jump.air)assert.equal(jump.footfall,0)
+    if(i===25){
+      const [a,b]=avatar.limbs.map(({foot})=>sole(foot,8).z)
+      assert(speed?Math.abs(a-b)>.45:Math.abs(a-b)<.12,'Split the stride only on a running jump')
+    }
+    if(jump.land===1&&jump.footfall)landings++
+  }
+  assert.equal(landings,1,'Each jump produces one landing sound')
 }

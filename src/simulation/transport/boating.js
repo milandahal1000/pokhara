@@ -72,7 +72,7 @@ export function boating(shore,avatar,city,player,motion){
     return closest
   }
   function board(){
-    if(boat||motion.air)return false
+    if(boat||motion.jumping)return false
     boat=nearest()
     if(!boat)return false
     const {hull,berth}=boat

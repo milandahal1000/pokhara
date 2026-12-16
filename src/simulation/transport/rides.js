@@ -97,11 +97,14 @@ export function vehicle(parent,bike,motor=false) {
 
 export function createMotion(parent) {
   const bike=vehicle(parent,true),scooter=vehicle(parent,false)
+  const takeoffTime=.12,recoveryTime=.24
   return {
-    mode:'walk',air:0,land:0,vertical:0,speed:0,skid:0,crank:0,impact:0,
+    mode:'walk',air:0,land:0,vertical:0,takeoff:0,speed:0,skid:0,crank:0,impact:0,
     vx:0,vz:0,turn:0,drive:0,look:0,queuedJump:false,
+    get jumping(){return !!(this.takeoff||this.air||this.vertical)},
+    get windup(){return this.takeoff/takeoffTime},
     stopWalking(){
-      this.vx=this.vz=this.turn=this.drive=this.speed=this.look=0
+      this.vx=this.vz=this.turn=this.drive=this.speed=this.look=this.takeoff=0
       this.queuedJump=false
     },
     setMode(mode){
@@ -116,22 +119,30 @@ export function createMotion(parent) {
     },
     jump(){
       if(this.mode!=='walk')return false
-      if(this.vertical||this.air){
-        if(this.vertical<0&&this.air<.45)this.queuedJump=true
+      if(this.jumping){
+        if(this.vertical<0&&this.air<.30)this.queuedJump=true
         return false
       }
-      this.queuedJump=false
-      this.vertical=4.35+.35*T.MathUtils.smoothstep(this.speed,3.3,7.1)
-      this.land=0
+      // A landing already bends the knees for a second jump.
+      if(this.land)this.queuedJump=true
+      else this.takeoff=takeoffTime
       return true
     },
     step(dt,groundChange){
+      if(!dt)return
       this.impact=Math.max(0,this.impact-dt*2.8)
-      this.land=Math.max(0,this.land-dt*5)
+      const planted=this.takeoff||this.land*recoveryTime
+      this.land=Math.max(0,this.land-dt/recoveryTime)
       if(!this.vertical&&!this.air){
-        // Honor a press just before touchdown after the knees have absorbed the landing.
-        if(this.queuedJump&&this.land<.6)this.jump()
-        else return
+        if(!this.takeoff&&!this.queuedJump)return
+        this.takeoff=Math.max(0,this.takeoff-dt)
+        if(dt<planted)return
+        this.queuedJump=false
+        this.vertical=2.8+.55*T.MathUtils.smoothstep(this.speed,0,7.1)
+        // Only the airborne fraction of this frame moves relative to the slope.
+        groundChange*=(dt-planted)/dt
+        dt-=planted
+        if(!dt)return
       }
       this.air+=dt*(this.vertical-4.905*dt)-groundChange
       this.vertical-=9.81*dt

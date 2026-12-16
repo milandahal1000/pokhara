@@ -218,24 +218,29 @@ for(let i=0;i<240;i++){
 assert.equal(crowd.children[0].position.x,0,'Walker returns to their original path')
 
 const avatar=createAvatar(),motion=createMotion(avatar.group)
-assert(motion.jump())
-let peak=0
-for(let i=0;i<54;i++){
-  motion.step(1/60,0)
-  peak=Math.max(peak,motion.air)
-  if(i===20)assert(!motion.jump(),'No double jump')
+for(const fps of [10,30,60,144])for(const speed of [0,7.1]){
+  motion.setMode('walk')
+  motion.speed=speed
+  assert(motion.jump()&&motion.jumping&&!motion.jump(),'Only one takeoff starts per press')
+  let peak=0,queued=false
+  for(let frame=1;frame<=fps;frame++){
+    motion.step(1/fps,0)
+    if(frame/fps<=.12)assert.equal(motion.air,0,'The feet stay planted during preparation')
+    peak=Math.max(peak,motion.air)
+    if(motion.vertical>0)assert(!motion.jump()&&!motion.queuedJump,'No double jump on ascent')
+    if(motion.vertical<0&&motion.air<.3){
+      assert(!motion.jump()&&motion.vertical<0,'A late press does not reset downward velocity')
+      queued=true
+    }
+    if(motion.land)break
+  }
+  assert(Math.abs(peak-(speed ? .57 : .40))<.02,'Standing and running arcs are consistent across frame rates')
+  assert(queued&&motion.land===1&&!motion.jumping,'Touch down before jumping again')
+  motion.step(.1,0)
+  assert.equal(motion.air,0,'Absorb the landing first')
+  motion.step(.18,0)
+  assert(motion.air>0&&motion.vertical>0,'A late press carries through to takeoff')
 }
-assert(peak>.93&&peak<1 && motion.air===0 && motion.land>0,'Jump lands after clearing the ground')
-motion.speed=7.1
-motion.jump()
-motion.step(.45,0)
-assert(motion.air>1.08,'Sprint takeoff adds lift')
-motion.step(.45,0)
-assert(!motion.jump()&&motion.vertical<0,'Pressing jump on descent does not reset velocity')
-motion.step(.066,0)
-assert.equal(motion.air,0,'Both feet return to the ground before jumping again')
-motion.step(.1,0)
-assert(motion.air>0&&motion.vertical>0,'A press just before landing carries through to takeoff')
 for(const mode of ['bike','scooter']){
   motion.setMode(mode)
   assert(!motion.jump())
@@ -253,6 +258,9 @@ for(const mode of ['bike','scooter']){
 }
 motion.setMode('walk')
 assert(motion.jump())
+motion.step(.1,0)
+motion.step(.04,.08)
+assert(motion.air>.013&&motion.air<.015,'Only the airborne part of the step counts against uphill clearance')
 motion.step(.1,.5)
 assert.equal(motion.air,0,'Land on higher terrain')
 const passing=boats.find(b=>b.userData.paddle)

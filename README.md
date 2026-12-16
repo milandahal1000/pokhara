@@ -88,7 +88,7 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 
 On foot, the character builds speed, leans through corners and braces when stopping. Tap the opposite direction for a quick step or hold it to pivot and accelerate back. The camera looks ahead into turns and eases back after passing a wall.
 
-Sprint before jumping for extra lift. You carry your takeoff momentum and have limited steering in the air. Tap jump just before landing to take off again after your feet touch down.
+Press **Space** or tap the jump button. From a standstill, the character dips and pushes off with both feet. Sprint first to drive one knee forward and jump farther. You carry your takeoff momentum with limited steering in the air. Tap jump just before touchdown to jump again as the knees straighten.
 
 Click the 3D view to hide the pointer and look freely. Press **G**, **M** or **C** to open a menu with a visible pointer. Closing the menu restores mouse look if it was active. If the browser requires a new click, click the scene again. You can still drag to look if pointer capture is unavailable.
 

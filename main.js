@@ -142,6 +142,7 @@ async function main(){
   let landing
   function board(){
     if(player.boating)return travel(landing)
+    if(motion.jumping)return
     const previous={...player,pitch:input.pitch,distance:input.distance}
     if(!boats.board())return message('Walk to the end of the Lakeside Boat Dock')
     landing=previous
@@ -152,7 +153,7 @@ async function main(){
   }
   function cycle(){
     if(player.boating)return board()
-    if(motion.air||motion.vertical)return
+    if(motion.jumping)return
     const mode={walk:'bike',bike:'scooter',scooter:'walk'}[motion.mode]
     setMode(mode)
     if(motion.vehicle&&!body.fits(player.x,player.z,player.yaw)){

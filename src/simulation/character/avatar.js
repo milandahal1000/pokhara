@@ -323,8 +323,12 @@ export function createAvatar(compact=false) {
     const pull = rowing ? sin(motion.crank) : 0
     const walking = !compact && motion?.mode === 'walk'
     const drive = walking ? motion.drive || 0 : 0, turn = walking ? motion.turn || 0 : 0
-    const air = motion?.air || 0, tuck = THREE.MathUtils.smoothstep(air,0,.6)
-    const land = motion?.land || 0, compression = 4*land*(1-land)
+    const air = motion?.air || 0, tuck = THREE.MathUtils.smoothstep(air,0,.28)
+    const rise = THREE.MathUtils.clamp((motion?.vertical || 0)/3.3,-1,1)
+    const windup = motion?.windup || 0
+    const load = sin(PI*windup)
+    const land = motion?.land || 0, compression = 6.75*land*land*(1-land)
+    const brace = land ? land**4 : Math.max(0,-rise)*(1-tuck)
     if (ride) moving = run = speed = 0
     const amount = walking ? THREE.MathUtils.clamp(speed/1.55,0,1)**.65 : Math.min(speed/1.3,1)
     moving = THREE.MathUtils.damp(moving,amount,16,dt)
@@ -332,34 +336,48 @@ export function createAvatar(compact=false) {
       ? .6*THREE.MathUtils.clamp((speed-1.55)/1.75,0,1) + .4*THREE.MathUtils.clamp((speed-3.3)/3.8,0,1)
       : THREE.MathUtils.clamp((speed-2.8)/4.2,0,1)
     run = THREE.MathUtils.damp(run,gait,walking ? 12 : 10,dt)
-    const stance = walking ? .53-.29*run : .51-.19*run
-    const reach = walking ? 37+4*run : 39+6*run
+    const brake = Math.max(0,-drive)*(1-tuck)
+    // Shorten the last stride and keep the braking foot down for longer.
+    const stance = walking ? .53-.29*run*(1-.65*brake) : .51-.19*run
+    const reach = walking ? 37+4*run-8*brake : 39+6*run
     // During stance the ankle travels twice its reach in cm. Match that to
     // ground travel, shortening the steps at low speed and stepping into turns.
     const pivot = Math.abs(turn)*(1-moving)
     const rate = speed*50*stance/reach
+    const lead = phase < stance/2 || phase >= .5+stance/2 ? 1 : -1
     if (motion && !compact) motion.footfall = 0
     if (walking && (air || land === 1)) {
-      // Freeze the takeoff stride, then extend the leading foot on descent.
-      if (motion.vertical < 0 || !air) phase = Math.round(phase*2)*.5%1
-      if (!air) motion.footfall = phase === 0 ? 1 : -1
+      // Resume the stride with the forward foot reaching the ground first.
+      if (rise < 0 || !air) phase = lead === 1 ? 0 : .5
+      if (!air) motion.footfall = lead
     } else if (walking && moving+pivot < .02) {
       phase = phase < .5 ? .25 : .75
     } else {
       const cadence = walking ? Math.max(rate/Math.max(.12,moving),1.7*pivot) : rate
-      const next = phase + dt*cadence
+      let next = phase + dt*cadence
+      if (windup && moving) {
+        // Time the last step so the supporting toe stays down until push-off.
+        const left = motion.takeoff
+        const end = next + left*cadence
+        const toeOff = stance-.02
+        const target = toeOff + Math.round((end-toeOff)*2)*.5
+        next = Math.max(phase,next+(target-end)*moving*dt/(dt+left))
+      }
       if (walking && Math.floor(next*2) !== Math.floor(phase*2)) motion.footfall = next >= 1 ? 1 : -1
       phase = next%1
     }
     const swing = cos((phase+0.08*run)*2*PI)*moving*(1-tuck)
     const bounce = cos(4*PI*(phase-stance/2))*(1-tuck)
-    const shift = sin(phase*2*PI)*(moving+pivot)*(1-tuck)
+    const shift = (walking?cos((phase-stance/2)*2*PI):sin(phase*2*PI))*(moving+pivot)*(1-tuck)
     const cut = turn*run*(1-tuck)
-    const brake = Math.max(0,-drive)*(1-tuck)
+    const strideJump = THREE.MathUtils.smoothstep(moving+run,0,1.6)
+    const bendWeight = load*(1-.6*run) + (.3*brace+.94*compression)*(1-.45*run)
+    const push = windup ? (1-windup)**3 : Math.max(0,rise)*(1-tuck)
     const breath = sin(time*2.2)
     const bob = walking ? 3.5-8*THREE.MathUtils.smoothstep(run,0,.75) : 4.5-10*run
     hips.position.y = 92 - moving*(5.5+3*run-bob*bounce)
     hips.position.x = 2*shift + (1-moving)*sin(time)*0.6 + 3*cut
+    hips.position.z = 6*bendWeight
     chest.rotation.x = -0.015 - moving*0.055 - 0.16*run + 0.012*breath
     chest.rotation.y = -swing*(0.11+0.16*run)
     chest.rotation.z = 0.03*shift
@@ -382,9 +400,9 @@ export function createAvatar(compact=false) {
       chest.rotation.x = motor ? -.2 : bike ? -.35 : -.08
     } else {
       const slopeDrop = walking && grade<0 ? 30 : 12
-      hips.position.y -= 11*compression + 4*Math.abs(drive) + Math.abs(bank)*9.25 + Math.abs(grade)*moving*slopeDrop
+      hips.position.y -= 14*bendWeight + 4*Math.abs(drive) + Math.abs(bank)*9.25 + Math.abs(grade)*moving*slopeDrop
       hips.position.y -= 5*Math.abs(cut)
-      chest.rotation.x -= .14*tuck + .16*compression + .15*drive + grade*.24*moving
+      chest.rotation.x -= (.13-.13*rise)*tuck + .32*bendWeight + .15*drive + grade*.24*moving
       chest.rotation.x += .12*brake
       chest.rotation.z += (walking ? -turn*(.05+.15*run) : .038*lean) + .014*sin(time*1.62)*(1-moving)
       chest.rotation.y += (motion?.look||0)*.27 - .17*turn
@@ -405,16 +423,19 @@ export function createAvatar(compact=false) {
       mouth.position.y=6.2-.45*open
     }
     pack.position.y = 0.7*moving*bounce
-    const lead = phase < .25 || phase >= .75 ? 1 : -1
     for (const {s,arm,forearm,thigh,shin,foot} of limbs) {
       const t = s === 1 ? phase : (phase+0.5)%1
       const p = Math.min(1,t/stance), u = Math.max(0,(t-stance)/(1-stance))
       let tilt = moving*(0.19*(1-p)**4 - (0.5+0.4*run)*p**4*(1-u)**2 + 0.19*u**2)
-      let lift = sin(PI*u)*(moving*(9+26*run)*(1+0.36*cos(PI*u)) + 8*pivot)
+      const recovery = sin(PI*u)
+      let lift = recovery*(moving*(9+26*run)*(1+0.36*cos(PI*u)) + 8*pivot)
       const stride = u ? -cos(PI*u) - (0.2+0.22*run)*sin(2*PI*u) : 1-2*p
       let forward = moving*reach*stride + (1-moving)*s*2.6
       if (walking) {
-        forward += 9*brake
+        // Fold the knee and let the toes trail as the heel comes up.
+        lift += 5*run*run*recovery
+        tilt -= .28*run*recovery*recovery
+        forward += 9*brake + hips.position.z
         // Roll about the contacting end of the sole without dragging it.
         forward += (tilt > 0 ? 8 : -18)*(cos(tilt)-1) - 9*sin(tilt) - 7*run
       }
@@ -431,11 +452,15 @@ export function createAvatar(compact=false) {
       } else if (scooter) {
         lift = 13
         forward = 14*s - 3
-      } else if (tuck) {
-        const rising = THREE.MathUtils.clamp((motion.vertical || 0)/4,-1,1)
-        lift = lift*(1-tuck) + (20+10*s*lead*rising)*tuck
-        forward = forward*(1-tuck) + (18+9*run)*s*lead*tuck
-        tilt = tilt*(1-tuck) - (.29-.17*s*lead)*tuck
+      } else if (tuck || push) {
+        // Two feet push together from rest. At speed one knee drives and the other heel trails.
+        const front = s===lead, crest = 1-rise*rise
+        const knee = (1-strideJump)*(5+14*crest) + strideJump*(front?11+21*crest+10*rise:6+10*crest-6*rise)
+        const reachForward = (1-strideJump)*(s*3-7*rise) + strideJump*(front?26-10*rise:-36-8*rise)
+        const pitch = (1-strideJump)*(-.24-.28*rise) + strideJump*(front?-.10-.2*rise:-.65-.22*rise)
+        lift += (knee-lift)*tuck
+        forward += (reachForward-forward)*tuck
+        tilt += (pitch-tilt)*tuck - .36*push*(1-strideJump)
       }
       // Two-link inverse kinematics: plant the sole, then roll off the toe.
       lift+=forward*grade+s*9.25*bank
@@ -458,11 +483,14 @@ export function createAvatar(compact=false) {
         forearm.rotation.set(motor ? 1.11 : bike ? .72 : .98,0,-.02*s)
         continue
       }
-      arm.rotation.z = s*(0.215 + 0.022*moving + .49*tuck + .16*compression + .10*Math.abs(turn))
+      arm.rotation.z = s*(0.215 + 0.022*moving + (.32-.24*rise)*tuck + .35*brace + .16*compression + .10*Math.abs(turn))
       // Extend the outside arm to balance a fast change of direction.
       arm.rotation.z += s*(.34*Math.max(0,-s*cut)+.12*brake)
-      arm.rotation.x = -0.15 - 0.33*run - s*swing*(0.46+0.28*run) + 0.018*breath - s*lead*.68*tuck
-      forearm.rotation.x = 0.29 + moving*0.19 + run*0.88 - s*swing*0.2 + .28*tuck
+      arm.rotation.x = -0.15 - 0.33*run - s*swing*(0.46+0.28*run) + 0.018*breath
+      if (walking) arm.rotation.x += run*(.25-.11*s*swing)
+      arm.rotation.x += .36*compression + (.57*push-.54*load)*(1-strideJump)
+      arm.rotation.x += tuck*((1-strideJump)*(.55+.57*rise+.10*s) - s*lead*strideJump*(.94+.32*rise))
+      forearm.rotation.x = 0.29 + moving*0.19 + run*0.88 - s*swing*0.2 + (.90-.69*run)*tuck
       forearm.rotation.z = -s*0.24
       const gesture=motion?.gesture||0
       if(s*gesture>0){

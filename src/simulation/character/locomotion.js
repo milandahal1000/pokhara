@@ -21,7 +21,7 @@ export function locomotion(player,group,motion,body){
       const steering=amount*Math.min(18,5*hypot(vx-speed*x,vz-speed*z))
       const ax=x*pace-vx,az=z*pace-vz
       const braking=ax*vx+az*vz<0
-      const rate=air?(amount?2.6:0):(braking?22:13)+steering
+      const rate=motion.jumping&&!amount?0:air?2.6:(braking?22:13)+steering
       const change=Math.min(1,rate*h/Math.max(hypot(ax,az),.0001))
       dx+=h*(vx+ax*change*.5)
       dz+=h*(vz+az*change*.5)
