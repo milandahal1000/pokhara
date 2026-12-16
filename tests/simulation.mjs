@@ -53,3 +53,29 @@ nearby.forEach((o,i)=>assert(o.visible&&o.position.distanceTo(old[i])<1,'Local t
 settings.quality='low'
 traffic.place(roads,player,[])
 assert(scene.children.filter(o=>o.visible&&o.userData.speed!==undefined).length<=6,'Low quality limits traffic')
+
+const street=new Group(),queue=createTraffic(street,{blocked:()=>false},terrain,settings)
+queue.place(roads,player,[])
+const scooter=street.children.find(o=>o.name==='E-scooter'),van=street.children.find(o=>o.name==='Delivery van')
+const wheel={x:scooter.position.x+10,z:scooter.position.z+.57}
+const rider={x:wheel.x,z:wheel.z+.76}
+for(let i=0;i<40;i++){
+  const before=scooter.userData.speed
+  queue.update(.1,rider,[wheel])
+  assert(before-scooter.userData.speed<=.551,'Approaching traffic brakes gradually')
+  assert(!queue.blocked(wheel.x,wheel.z),'Traffic stops short of the projecting front wheel')
+  assert(scooter.position.x-van.position.x>3.12,'Following van stays clear of the scooter')
+}
+assert.equal(scooter.userData.speed,0)
+assert.equal(van.userData.speed,0)
+const normal={}
+assert(queue.blocked(van.position.x,van.position.z+1,.35,normal)&&normal.z>.99,'Side contact points out of the van')
+const walker=new Group()
+walker.name='Walker'
+walker.position.set(wheel.x+6,0,scooter.position.z)
+street.add(walker)
+for(let i=0;i<50;i++)queue.update(.1,player)
+assert(scooter.position.x>wheel.x&&scooter.position.x<walker.position.x&&scooter.userData.speed===0,'Drivers yield outside marked crossings')
+walker.visible=false
+for(let i=0;i<30;i++)queue.update(.1,player)
+assert(scooter.position.x>walker.position.x,'Hidden walkers release the lane')

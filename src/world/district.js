@@ -10,6 +10,27 @@ import {valley} from './terrain/valley.js'
 import {cityBlocks,release} from './blocks.js'
 import {streetLights} from '../rendering/lighting/lamps.js'
 
+function touches(x,z,a,b,r,normal){
+  const dx=x-a,dz=z-b,d=dx*dx+dz*dz
+  if(d>=(r+.30)**2)return false
+  if(normal){
+    const length=Math.sqrt(d)||1
+    normal.x=dx/length
+    normal.z=dz/length
+  }
+  return true
+}
+
+// Test last frame's world positions so the rotated Lakeside group shares street coordinates.
+function walkerAt(group,x,z,normal){
+  for(const person of group.children){
+    if(!person.visible||person.name!=='Walker')continue
+    const m=person.matrixWorld.elements
+    if(touches(x,z,m[12],m[14],.30,normal))return true
+  }
+  return false
+}
+
 export function districts({city,scene,player,sky,shore,textures,market,traffic,elevation,settings}){
   const {data}=city
   const lights=streetLights(settings)
@@ -17,9 +38,9 @@ export function districts({city,scene,player,sky,shore,textures,market,traffic,e
   const hills=valley(scene,city,elevation,sky.uniforms)
   const blocks=cityBlocks(scene,city,textures,elevation,settings)
   const lakeEdges=[data.water[0],data.islands[0],data.water.find(p=>inside(13227.4,3586.5,p))].filter(Boolean)
-  let district,obstacles=[]
-  function nearProp(x,z){
-    return obstacles.some(([a,b,r])=>(x-a)**2+(z-b)**2<(r+.22)**2)
+  let district,obstacles=[],trunks=[]
+  function nearProp(x,z,normal){
+    return obstacles.some(([a,b,r])=>touches(x,z,a,b,r,normal))
   }
   function rebuild(reset=false){
     const {x,z}=player
@@ -80,12 +101,20 @@ export function districts({city,scene,player,sky,shore,textures,market,traffic,e
       }
     }
     district.add(createFoliage(trees,bushes,grass,elevation,settings.quality))
+    // Include the longest camera arm beyond the 55 m district refresh distance.
+    trunks=trees.concat(shore.trunks).filter(([a,,b])=>(x-a)**2+(z-b)**2<72**2)
     market.place(district,local,obstacles)
     traffic.place(local.roads,player,obstacles)
     scene.add(district)
   }
-  const blocked=(x,z)=>nearProp(x,z)||(city.blocked(x,z)&&!onDock(x,z))
-  const open=(x,z)=>!blocked(x,z)&&!traffic.blocked(x,z)
+  const blocked=(x,z,normal)=>nearProp(x,z,normal)||(city.blocked(x,z,.30,false,normal)&&!onDock(x,z,normal))
+  const open=(x,z,normal)=>!blocked(x,z,normal)&&!traffic.blocked(x,z,.35,normal)
+  const passable=(x,z,normal)=>open(x,z,normal)&&!walkerAt(scene,x,z,normal)&&
+    !(shore.group.visible&&walkerAt(shore.group,x,z,normal))
+  function occludes(x,y,z){
+    return city.blocked(x,z,.20,true)||market.occludes(x,y,z)||traffic.blocked(x,z,.16)||
+      trunks.some(([a,base,b,h])=>y>=base&&y<base+h*.85&&(a-x)**2+(b-z)**2<(.2+h*.035)**2)
+  }
   function update(time){
     const center=district.userData.center
     if(Math.hypot(player.x-center.x,player.z-center.z)>55)rebuild()
@@ -93,5 +122,5 @@ export function districts({city,scene,player,sky,shore,textures,market,traffic,e
     district.userData.animateLandmarks?.(time)
     return district.userData.paths
   }
-  return {rebuild,update,open,nearProp,blocked}
+  return {rebuild,update,open,passable,blocked,occludes}
 }

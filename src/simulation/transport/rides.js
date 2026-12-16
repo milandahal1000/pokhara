@@ -99,10 +99,10 @@ export function createMotion(parent) {
   const bike=vehicle(parent,true),scooter=vehicle(parent,false)
   let vertical=0
   return {
-    mode:'walk',air:0,land:0,speed:0,crank:0,
+    mode:'walk',air:0,land:0,speed:0,skid:0,crank:0,impact:0,
     setMode(mode){
       this.mode=mode
-      vertical=this.speed=this.crank=this.air=this.land=0
+      vertical=this.speed=this.skid=this.crank=this.air=this.land=this.impact=0
       bike.frame.visible=mode==='bike'
       if(bike.frame.visible)bike.spin(0,0)
       scooter.frame.visible=mode==='scooter'
@@ -115,6 +115,7 @@ export function createMotion(parent) {
       return true
     },
     step(dt,groundChange){
+      this.impact=Math.max(0,this.impact-dt*2.8)
       this.land=Math.max(0,this.land-dt*5)
       if(!vertical&&!this.air)return
       this.air+=dt*(vertical-4.905*dt)-groundChange
@@ -125,6 +126,8 @@ export function createMotion(parent) {
       }
     },
     accelerate(dt,input,boost,brake){
+      this.skid*=Math.exp(-(brake?15:6)*dt)
+      if(Math.abs(this.skid)<.02)this.skid=0
       const pedal=this.mode==='bike'
       const top=pedal?(boost?10:6):(boost?13:8)
       const target=brake?0:input<0?input*2:input*top

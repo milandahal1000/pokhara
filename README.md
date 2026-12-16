@@ -84,6 +84,14 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 
 The character editor saves changes in local browser storage when available. Drag the preview to rotate the character and use Reset to restore the original appearance.
 
+## Collisions
+
+Approach a wall diagonally to slide along it. A direct hit stops you. Bicycles and scooters check both wheels as you steer, lose speed on contact and can skid sideways. If a wheel catches in a tight space, reverse with **S** or switch to walking with **V**. Pedestrians step aside or wait, and drivers brake for walkers, riders and other traffic.
+
+The rowboat's bow, sides and stern can hit the dock, other boats, the shore and islands. A glancing hit lets you drift along the edge. A hard hit can push the boat back. Hold **Space** to brake before a tight turn.
+
+Collisions use map outlines and simplified shapes for people, vehicles and solid props. Jumping keeps the same horizontal clearance. Decorative details and oars can still overlap nearby objects.
+
 ## Graphics, weather and time
 
 Press **G** or select the sliders near the speaker. Switch presets during play, even while riding or rowing. The same map and destinations are available on all three. Phones, coarse pointers and narrow windows start on **Low**. Other screens start on **Medium**. The browser saves your choices locally when storage is available.
@@ -168,7 +176,7 @@ These steps are optional. Install [Node.js](https://nodejs.org/) with npm and np
 node check.mjs
 ```
 
-The checks cover map search, travel, temple coverage, waterfalls, buildings, terrain, collisions, graphics defaults, weather, block retention, pedestrian crossings, traffic, boarding, rowing, docking, gliders, jumping and riding. A successful run ends with `passed.`
+The checks cover map search, travel, temple coverage, waterfalls, buildings, terrain, wall sliding, wheel clearance, graphics defaults, weather, block retention, pedestrian crossings, traffic braking, boarding, hull collisions, rowing, docking, gliders, jumping and riding. A successful run ends with `passed.`
 
 ### Build Pokhara.html
 

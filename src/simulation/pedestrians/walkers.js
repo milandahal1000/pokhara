@@ -31,10 +31,11 @@ function shopStop({x,z,dx,dz,length},shops){
 
 // Preserve each person's progress on streets that survive a district refresh.
 function assign(model,path,i,shops){
-  const {x,z,dx,dz,length,offset,enter,exit}=path
+  const {dx,dz,length,offset,enter,exit}=path
+  model.group.visible=false
   model.path=path
   model.stop=path.stop||(!enter&&shops&&i%2 ? shopStop(path,shops) : null)
-  model.pause=model.look=model.shift=0
+  model.pause=model.look=model.shift=model.avoid=0
   model.min=enter ? -Math.abs(enter) : 0
   model.max=exit ? length+Math.abs(exit) : length
   const d=(offset??length*(.48+i*1.31))%(2*length)
@@ -69,7 +70,7 @@ function advance(model,dt,speed,traffic,i){
 export function pedestrians(parent,elevation,settings={}){
   const people=[]
   let previous,tracks,density
-  return (paths,time,dt,player,clear,traffic)=>{
+  return (paths,time,dt,player,clear,traffic,wheels=[])=>{
     const preset=qualityFor(settings,'crowds')
     if(paths!==previous||density!==preset){
       density=preset
@@ -115,29 +116,33 @@ export function pedestrians(parent,elevation,settings={}){
       }
       for(let i=0;i<people.length;i++){
         const group=people[i].group
-        group.visible=i<tracks.length
+        if(i>=tracks.length)group.visible=false
         group.userData.companion=null
-        if(group.visible&&i&&tracks[i]===tracks[i-1]){
+        if(i&&i<tracks.length&&tracks[i]===tracks[i-1]){
           group.userData.companion=people[i-1].group
           people[i-1].group.userData.companion=group
         }
       }
     }
+    // Keep each occupied spot reserved until its walker has actually moved.
+    const bodies=[player,...wheels]
+    for(const {group} of people)if(group.visible)bodies.push(group.position)
     for(let i=0;i<tracks.length;i++){
       const model=people[i],path=tracks[i]
+      const {group}=model,position=group.position,previousAt=model.at
       const {x,z,length,enter,exit}=path
       let {dx,dz}=path
       const partner=tracks[i-1]===path?people[i-1]:null
       const speed=path.speed??(enter?1.58:1.23+sin((partner?i-1:i)*2.41)*.23)
       if(partner){
-        model.at=partner.at
-        model.direction=partner.direction
-        model.pause=partner.pause
+        const gap=partner.at-model.at,step=dt*speed*1.3
+        const catchingUp=group.visible&&Math.abs(gap)>step
+        model.at=catchingUp?model.at+Math.sign(gap)*step:partner.at
+        model.direction=catchingUp?Math.sign(gap):partner.direction
+        model.pause=catchingUp?0:partner.pause
         model.look=partner.look
       }else advance(model,dt,speed,traffic,i)
       const {at,direction}=model
-      const crossing=enter&&at>0&&at<length
-      model.group.userData.crossing=crossing?path:null
       const t=MathUtils.clamp(at,0,length)
       let a=x+dx*t,b=z+dz*t
       if(at!==t){
@@ -150,22 +155,56 @@ export function pedestrians(parent,elevation,settings={}){
       // Walk beside a companion on the kerb side, leaving the player room to pass.
       const lane=partner?-(path.side??-1)*.8:0
       let target=lane
-      for(let j=-1;j<i;j++){
+      for(let j=-1;j<tracks.length;j++){
+        if(j===i||j>=0&&!people[j].group.visible)continue
         const other=j<0?player:people[j].group.position
         const u=other.x-a,v=other.z-b
-        const along=Math.abs(u*dx+v*dz),across=v*dx-u*dz-lane
+        let along=Math.abs(u*dx+v*dz),left=v*dx-u*dz-lane,right=left
+        if(j<0)for(const wheel of wheels){
+          const u=wheel.x-a,v=wheel.z-b,across=v*dx-u*dz-lane
+          along=Math.min(along,Math.abs(u*dx+v*dz))
+          left=Math.min(left,across)
+          right=Math.max(right,across)
+        }
         const room=j<0?.82:.74
-        if(along>3.5||Math.abs(across)>=room)continue
+        if(along>3.5||left>=room||right<=-room)continue
         const weight=1-MathUtils.smoothstep(along,1,3.5)
-        target=lane+(across>0?across-room:across+room)*weight
-        if(!clear(a-dz*target,b+dx*target))target=lane-Math.sign(target-lane)*room*weight
+        const passLeft=left+right>2*(model.shift-lane)
+        target=lane+(passLeft?left-room:right+room)*weight
+        if(!clear(a-dz*target,b+dx*target))target=lane+(passLeft?right+room:left-room)*weight
         break
       }
+      function free(x,z){
+        return clear(x,z)&&!bodies.some(p=>p!==position&&(p.x-x)**2+(p.z-z)**2<.6**2)
+      }
       const old=model.shift
-      const shift=MathUtils.damp(old,target,9,dt)
-      model.shift=Math.abs(shift)>.002&&clear(a-dz*shift,b+dx*shift)?shift:0
-      const px=a-dz*model.shift,pz=b+dx*model.shift
-      model.group.position.set(px,elevation(px,pz),pz)
+      const reach=dt*2
+      let shift=group.visible?old+MathUtils.clamp(MathUtils.damp(old,target,9,dt)-old,-reach,reach):target
+      if(Math.abs(shift)<.002)shift=0
+      let px=a-dz*shift,pz=b+dx*shift
+      let yielding=false
+      if(!free(px,pz)){
+        const step=(model.avoid||Math.sign(shift-old)||direction)*reach
+        const options=[old,old+step,old-step]
+        shift=options.find(s=>free(a-dz*s,b+dx*s))
+        if(shift===undefined){
+          if(!group.visible)continue
+          // Make room sideways, but don't advance the path under a stopped walker.
+          model.at=previousAt
+          yielding=true
+          a=position.x+dz*old
+          b=position.z-dx*old
+          shift=options.find(s=>s!==old&&free(a-dz*s,b+dx*s))??old
+        }
+        px=a-dz*shift
+        pz=b+dx*shift
+      }
+      if(!group.visible){group.visible=true;bodies.push(position)}
+      model.avoid=yielding?Math.sign(shift-old):0
+      const crossing=enter&&model.at>0&&model.at<length
+      group.userData.crossing=crossing?path:null
+      model.shift=shift
+      position.set(px,elevation(px,pz),pz)
       const turnAside=MathUtils.clamp((old-model.shift)/Math.max(.01,dt),-.5,.5)
       const angle=atan2(-dx,-dz)+(direction>0?turnAside:PI-turnAside)
       const turn=angle-model.group.rotation.y
@@ -177,7 +216,7 @@ export function pedestrians(parent,elevation,settings={}){
       const gesture=(speaking||chat||model.pause>0)&&!listening&&!crossing?(i%2?1:-1):0
       model.pose.look=MathUtils.damp(model.pose.look,look,5,dt)
       model.pose.gesture=MathUtils.damp(model.pose.gesture,gesture,5,dt)
-      model.update(dt,model.pause>0?0:speed/model.group.scale.y,model.pose,elevation)
+      model.update(dt,model.pause>0||yielding?0:speed/group.scale.y,model.pose,elevation)
       if(listening)model.head.rotation.x+=.08*sin(time*6+i)
     }
   }

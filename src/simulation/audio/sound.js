@@ -104,12 +104,14 @@ export function createSound(scene,city,settings={}){
     loop.rate.setTargetAtTime(rate,t,.09)
   }
 
-  let stride=1,foot=1,airborne=false,lastCrank=0
+  let stride=1,foot=1,airborne=false,lastCrank=0,lastImpact=0
   let refresh=0,grass=false,nextBell=0
-  function update(dt,{x,z,yaw},{mode,air,crank},speed,fallsDistance=Infinity){
+  function update(dt,{x,z,yaw},{mode,air,crank,impact},speed,fallsDistance=Infinity){
     if(muted||!ctx||ctx.state!=='running')return
     speech.animate()
     const boat=mode==='boat',walk=mode==='walk',v=abs(speed)
+    if(impact>lastImpact+.09)voice(boat?'wood':'soil',false,Math.min(1,impact*1.2),0,boat ? .76 : .90)
+    lastImpact=impact
     // Match the two contacts in the avatar's stride. Suppress steps in midair.
     if(walk&&!air&&v>.08){
       const run=unit((v-2.8)/4.2)

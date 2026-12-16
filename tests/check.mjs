@@ -1,6 +1,7 @@
 import './world.mjs'
 import './buildings.mjs'
 import './simulation.mjs'
+import './collisions.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {indexCity,start,names,inside,waterLevel} from '../src/world/city.js'
@@ -237,6 +238,27 @@ for(let i=0;i<12;i++)lake.row(.1,0,0,false,true)
 assert.equal(motion.speed,0)
 for(let i=0;i<700;i++)lake.row(.1,-1,0,false,false)
 assert(inside(player.x,player.z,city.data.water[0])&&motion.speed===0,'Reverse stops before land')
+
+const cruise=passing.getWorldPosition(new Vector3())
+const angle=passing.rotation.y+shore.rotation.y
+Object.assign(player,{x:cruise.x+6.1*Math.sin(angle),z:cruise.z+6.1*Math.cos(angle),yaw:-angle})
+avatar.group.rotation.y=angle
+motion.speed=5
+lake.row(.1,0,0,false,false)
+assert(motion.speed<0&&Math.hypot(player.x-cruise.x,player.z-cruise.z)>=6,'A bow-on impact rebounds without crossing the other hull')
+
+Object.assign(player,{x:-584,z:281,yaw:-Math.PI/2})
+avatar.group.rotation.y=-player.yaw
+for(let i=0;i<50;i++)lake.row(.1,1,0,true,false)
+assert(player.x>-597.6&&player.x< -596&&motion.speed===0,'The bow stops clear of Tal Barahi island')
+
+const approachPier=shore.localToWorld(new Vector3(pier.outer-3.15,0,pier.center+.75))
+Object.assign(player,{x:approachPier.x,z:approachPier.z,yaw:start.yaw+Math.PI/2-.35})
+avatar.group.rotation.y=-player.yaw
+motion.speed=5
+lake.row(.1,0,0,false,false)
+const deflected=shore.worldToLocal(new Vector3(player.x,0,player.z))
+assert(deflected.x<pier.outer-3&&deflected.z<pier.center+.65,'A glancing hit slides along the pier')
 lake.dock()
 Object.assign(player,dockEntry,{yaw:start.yaw})
 assert(ferry.hull.parent===shore&&ferry.hull.position.equals(ferry.position))

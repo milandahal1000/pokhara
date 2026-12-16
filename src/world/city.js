@@ -55,16 +55,28 @@ export function indexCity(data) {
     }
     return hit
   }
-  function blocked(x,z,r=.23, camera=false) {
-    if (!inCity(x,z)) return true
+  function blocked(x,z,r=.23, camera=false,normal) {
+    if (!inCity(x,z)) {
+      if(normal&&boundary)edgeNormal(x,z,boundary,normal)
+      return true
+    }
     const local=cells.get(key(Math.floor(x/100),Math.floor(z/100))) || []
     for(const f of local) {
       if(f.type==='roads' && f.item[0]==='river' && !camera && onPath(x,z,f.item[2],6) &&
-        !local.some(s=>s.type==='roads'&&s.item[0]!=='river'&&onPath(x,z,s.item[2],2)))return true
+        !local.some(s=>s.type==='roads'&&s.item[0]!=='river'&&onPath(x,z,s.item[2],2))){
+        if(normal)edgeNormal(x,z,f.item[2],normal,false)
+        return true
+      }
       if(f.left>x+r||f.right<x-r||f.top>z+r||f.bottom<z-r) continue
-      if(f.type==='buildings' && inside(x,z,f.item[1],r)) return true
+      if(f.type==='buildings' && inside(x,z,f.item[1],r)){
+        if(normal)edgeNormal(x,z,f.item[1],normal)
+        return true
+      }
       if (!camera && f.type==='water' && inside(x,z,f.item,0) &&
-          !data.islands.some(p=>inside(x,z,p,0)) && !local.some(s=>s.type==='roads'&&s.item[0]!=='river'&&onPath(x,z,s.item[2],1.8))) return true
+          !data.islands.some(p=>inside(x,z,p,0)) && !local.some(s=>s.type==='roads'&&s.item[0]!=='river'&&onPath(x,z,s.item[2],1.8))){
+        if(normal)edgeNormal(x,z,f.item,normal)
+        return true
+      }
     }
     return false
   }
@@ -113,6 +125,23 @@ export function indexCity(data) {
     return {label,address,tenants}
   }
   return {data,nearby,blocked,nearest,inCity,buildingAt,buildingInfo,arrival}
+}
+
+// Only a moving body that actually touches a wall needs the contact direction.
+function edgeNormal(x,z,p,normal,closed=true){
+  let nearest=Infinity
+  for(let i=closed?0:2,j=closed?p.length-2:0;i<p.length;j=i,i+=2){
+    const dx=p[i]-p[j],dz=p[i+1]-p[j+1]
+    const u=x-p[j],v=z-p[j+1],length=dx*dx+dz*dz
+    if(!length)continue
+    const t=Math.max(0,Math.min(1,(u*dx+v*dz)/length))
+    const a=u-t*dx,b=v-t*dz,d=a*a+b*b
+    if(d>=nearest)continue
+    nearest=d
+    const scale=1/Math.sqrt(d||length)
+    normal.x=(d?a:-dz)*scale
+    normal.z=(d?b:dx)*scale
+  }
 }
 
 function nearLine(x,z,a,b,c,d,r) {

@@ -13,6 +13,7 @@ import {lakeside} from './src/world/landmarks/lakeside.js'
 import {lighting} from './src/rendering/lighting/light.js'
 import {setLeaves,wind} from './src/world/vegetation/foliage.js'
 import {createMotion} from './src/simulation/transport/rides.js'
+import {landBody} from './src/simulation/transport/collisions.js'
 import {markets} from './src/world/buildings/markets.js'
 import {createTraffic} from './src/simulation/traffic/traffic.js'
 import {setupMap} from './src/interface/map/map.js'
@@ -87,7 +88,8 @@ async function main(){
   const preview=wardrobe(avatar)
   const pedestriansOnStreets=pedestrians(scene,elevation,settings)
   const world=districts({city,scene,player,sky,shore,textures,market,traffic,elevation,settings})
-  const {rebuild,open,nearProp}=world
+  const {rebuild,open}=world
+  const body=landBody(player,avatar.group,motion,world.passable)
   settingsMenu(settings,()=>{
     screen.change()
     pack.change()
@@ -96,10 +98,6 @@ async function main(){
     sun.shadow.mapSize.setScalar(Math.min(settings.profile.shadow,renderer.capabilities.maxTextureSize))
     rebuild(true)
   })
-  function fits(x,z,yaw,vehicle){
-    const check=offset=>open(x-offset*Math.sin(yaw),z+offset*Math.cos(yaw))
-    return check(vehicle.front)&&check(vehicle.rear)
-  }
   function setMode(mode){
     motion.setMode(mode)
     player.boating=mode==='boat'
@@ -140,7 +138,7 @@ async function main(){
     if(motion.air)return
     const mode={walk:'bike',bike:'scooter',scooter:'walk'}[motion.mode]
     setMode(mode)
-    if(motion.vehicle&&!fits(player.x,player.z,player.yaw,motion.vehicle)){
+    if(motion.vehicle&&!body.fits(player.x,player.z,player.yaw)){
       setMode('walk')
       return message('Move to an open spot to ride')
     }
@@ -155,7 +153,7 @@ async function main(){
     input.distance=place.distance??4.78
     rebuild()
     if(world.blocked(player.x,player.z)){
-      const free=city.arrival(player.x,player.z,(a,b)=>!nearProp(a,b))
+      const free=city.arrival(player.x,player.z,open)
       if(!free || Math.hypot(free.x-player.x,free.z-player.z)>65){
         Object.assign(player,previous)
         rebuild()
@@ -187,34 +185,26 @@ async function main(){
     if(vehicle){
       motion.accelerate(dt,f,boost,pressed('Space','Brake'))
       player.yaw+=dt*side*1.85
-      const steering=side||motion.speed
-      if(steering&&fits(x,z,player.yaw,vehicle))avatar.group.rotation.y=-player.yaw
+      if(side||motion.speed)body.steer()
       avatar.group.rotation.z=T.MathUtils.damp(avatar.group.rotation.z,-side*motion.speed*.016,7,dt)
       f=1;side=0;speed=motion.speed
     }
-    if(!speed||(!f&&!side))return 0
+    if((!speed&&!motion.skid)||(!f&&!side)){
+      motion.speed=0
+      return 0
+    }
     const heading=vehicle?-avatar.group.rotation.y:player.yaw
     const sin=Math.sin(heading),cos=Math.cos(heading)
     const step=dt*speed/Math.max(1,Math.hypot(f,side))
     const dx=(sin*f+cos*side)*step,dz=(-cos*f+sin*side)*step
-    const steps=Math.ceil(Math.hypot(dx,dz)/.2)
-    for(let i=0;i<steps;i++){
-      const a=player.x+dx/steps, b=player.z+dz/steps
-      if(vehicle&&(!open(a,b)||!fits(a,b,heading,vehicle))){
-        motion.speed=0
-        break
-      }
-      if(vehicle||open(a,b)){player.x=a;player.z=b}
-      else if(open(a,player.z))player.x=a
-      else if(open(player.x,b))player.z=b
-    }
-    if (player.x===x && player.z===z)return 0
-    if(vehicle)motion.spin(Math.sign(speed)*Math.hypot(player.x-x,player.z-z))
+    const actual=body.move(dx,dz,dt)
+    if(!actual)return 0
+    if(vehicle)motion.spin(Math.sign(speed)*actual*dt)
     else{
       const turn=Math.atan2(x-player.x,z-player.z)-avatar.group.rotation.y
       avatar.group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))
     }
-    return Math.hypot(player.x-x,player.z-z)/Math.max(dt,.001)
+    return actual
   }
   let last=0,time=0
   const frame=now=>{
@@ -252,7 +242,7 @@ async function main(){
     let arm=distance*Math.cos(pitch)
     for(let k=.32;k<arm+.18;k+=.24){
       const a=x-k*sin,b=z+k*cos
-      if(city.blocked(a,b,.20,true)||market.occludes(a,target+k*rise,b)||traffic.blocked(a,b,.16)){
+      if(world.occludes(a,target+k*rise,b)){
         arm=Math.max(.24,k-.27)
         break
       }
@@ -266,10 +256,11 @@ async function main(){
     sun.target.position.set(a,y,b)
     sun.position.copy(sun.target.position).addScaledVector(sunDir,72)
     wind(time)
-    shore.animate(time,dt,player)
+    const wheels=motion.vehicle?body.wheelCenters():undefined
+    shore.animate(time,dt,player,wheels)
     market.update(time,dt,player)
-    traffic.update(dt,player)
-    pedestriansOnStreets(paths,time,dt,player,open,traffic)
+    traffic.update(dt,player,wheels)
+    pedestriansOnStreets(paths,time,dt,player,open,traffic,wheels)
     let nearestFall=Infinity
     for(const site of city.falls.sites)nearestFall=Math.min(nearestFall,Math.hypot(site.x-x,site.z-z))
     sound.update(dt,player,motion,speed,nearestFall)

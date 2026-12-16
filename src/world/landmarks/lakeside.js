@@ -533,6 +533,7 @@ export function lakeside({stone_pavers,stone_normal,stone_rough,noise},settings)
   const traffic=lakeTraffic(group,noise,settings,posts)
   const walkers=pedestrians(group,()=>0,settings)
   const visitor=new T.Vector3()
+  const localWheels=[new T.Vector3(),new T.Vector3()]
   const onPromenade=x=>x>=-2.44 && x<=1.77
   // Stagger both directions along the promenade, with pauses near the boats and food stalls.
   const paths=[
@@ -567,10 +568,15 @@ export function lakeside({stone_pavers,stone_normal,stone_rough,noise},settings)
   }
   parts.finish(finish)
   group.add(createFoliage(trees,shrubs,grass))
-  return {group,obstacles,animate(time,dt,player){
+  const trunks=trees.map(([x,y,z,h])=>{
+    const p=group.localToWorld(new T.Vector3(x,y,z))
+    return [p.x,p.y,p.z,h]
+  })
+  return {group,obstacles,trunks,animate(time,dt,player,wheels){
     if(!group.visible)return
     group.worldToLocal(visitor.set(player.x,0,player.z))
     traffic(time,player.boating?visitor:null)
-    walkers(paths,time,dt,visitor,onPromenade)
+    if(wheels)for(let i=0;i<wheels.length;i++)group.worldToLocal(localWheels[i].copy(wheels[i]))
+    walkers(paths,time,dt,visitor,onPromenade,null,wheels&&localWheels)
   }}
 }

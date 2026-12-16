@@ -67,11 +67,28 @@ function routes(roads,center) {
   return paths.sort((a,b)=>a.closest-b.closest)
 }
 
-function overlaps(car,x,z,margin,side=margin) {
-  const {position:p}=car.model
-  const a=x-p.x,b=z-p.z
-  return Math.abs(a*car.dx+b*car.dz)<car.length+margin &&
-    Math.abs(a*car.dz-b*car.dx)<car.width+side
+function overlaps(car,x,z,margin,normal) {
+  const a=x-car.x,b=z-car.z
+  const u=a*car.dx+b*car.dz,v=a*car.dz-b*car.dx
+  const end=car.length+margin-Math.abs(u),side=car.width+margin-Math.abs(v)
+  if(end<=0||side<=0)return false
+  if(normal){
+    const sign=(end<side?u:v)<0?-1:1
+    normal.x=sign*(end<side?car.dx:car.dz)
+    normal.z=sign*(end<side?car.dz:-car.dx)
+  }
+  return true
+}
+
+// Test both vehicles' axes so corners cannot clip when their lanes cross.
+function intersects(a,b,gap){
+  const x=a.x-b.x,z=a.z-b.z
+  if(Math.abs(x)>8||Math.abs(z)>8)return false
+  const c=Math.abs(a.dx*b.dx+a.dz*b.dz),s=Math.abs(a.dx*b.dz-a.dz*b.dx)
+  return Math.abs(x*a.dx+z*a.dz)<a.length+b.length*c+b.width*s+gap &&
+    Math.abs(x*a.dz-z*a.dx)<a.width+b.length*s+b.width*c+gap &&
+    Math.abs(x*b.dx+z*b.dz)<b.length+a.length*c+a.width*s+gap &&
+    Math.abs(x*b.dz-z*b.dx)<b.width+a.length*s+a.width*c+gap
 }
 
 function onStripe(p,{x,z,dx,dz,length},margin){
@@ -81,12 +98,23 @@ function onStripe(p,{x,z,dx,dz,length},margin){
 
 export function createTraffic(scene,city,elevation,settings={}){
   const fleet=[]
-  const crossing=[]
+  const crossing=[],people=[]
+  function walkers(){
+    crossing.length=people.length=0
+    for(const obj of scene.children)if(obj.visible&&obj.name==='Walker'){
+      people.push(obj.position)
+      if(obj.userData.crossing)crossing.push(obj.userData.crossing)
+    }
+  }
+  function occupiedLane(car,body,gap){
+    return people.some(p=>overlaps(body,p.x,p.z,.35+gap)) ||
+      fleet.some(other=>other!==car&&other.model.visible&&intersects(body,other,gap))
+  }
   function pose(car){
     const {lane,at,model}=car
     const i=Math.floor(at),f=at-i
     const p=lane[i],q=lane[i+1]
-    const x=p.x+(q.x-p.x)*f,z=p.z+(q.z-p.z)*f
+    const x=car.x=p.x+(q.x-p.x)*f,z=car.z=p.z+(q.z-p.z)*f
     const a=lane[i-1],b=lane[i+2]
     const heading=Math.atan2(a.z-b.z,b.x-a.x)
     const dx=car.dx=Math.cos(heading),dz=car.dz=-Math.sin(heading)
@@ -97,6 +125,7 @@ export function createTraffic(scene,city,elevation,settings={}){
     model.userData.speed=car.speed
   }
   function place(roads,player,obstacles){
+    walkers()
     const paths=[]
     const occupied=({x,z})=>obstacles.some(([a,b,r])=>(x-a)**2+(z-b)**2<(r+1.12)**2)
     for(const path of routes(roads,player)){
@@ -157,15 +186,15 @@ export function createTraffic(scene,city,elevation,settings={}){
         car.at=at
         pose(car)
         const {x,z}=car.model.position
-        if(!blocked(x,z,4)&&Math.hypot(x-player.x,z-player.z)>12){
+        if(!blocked(x,z,4)&&Math.hypot(x-player.x,z-player.z)>12&&!people.some(p=>overlaps(car,p.x,p.z,.55))){
           car.model.visible=true
           break
         }
       }
     }
   }
-  function blocked(x,z,margin=.35){
-    return fleet.some(car=>car.model.visible && overlaps(car,x,z,margin))
+  function blocked(x,z,margin=.35,normal){
+    return fleet.some(car=>car.model.visible && overlaps(car,x,z,margin,normal))
   }
   function safeCrossing(stripe){
     for(const car of fleet){
@@ -177,29 +206,29 @@ export function createTraffic(scene,city,elevation,settings={}){
     }
     return true
   }
-  function update(dt,player){
-    crossing.length=0
-    for(const obj of scene.children)if(obj.visible&&obj.userData.crossing)crossing.push(obj.userData.crossing)
+  function update(dt,player,wheels=[]){
+    walkers()
+    people.push(player,...wheels)
+    const brake=5.5
     for(const car of fleet){
       if(!car.model.visible)continue
-      const {lane,at,model}=car
+      const {lane,at,model,length,width}=car
+      const probe={length,width}
       let limit=car.cruise
-      for(let d=0;d<14;d++){
-        const p=lane[Math.min(lane.length-1,Math.floor(at+d))]
-        if(d<9&&p.dx*car.dx+p.dz*car.dz<.87)limit=Math.min(limit,3.6)
-        if((Math.abs((player.x-p.x)*p.dx+(player.z-p.z)*p.dz)<car.length+.8 &&
-          Math.abs((player.x-p.x)*p.dz-(player.z-p.z)*p.dx)<car.width+.5) ||
-          crossing.some(stripe=>onStripe(p,stripe,car.width)) ||
-          fleet.some(other=>other!==car && other.model.visible && overlaps(other,p.x,p.z,car.width+.24))){
-          limit=Math.min(limit,Math.max(0,d-car.length-1.3))
+      for(let i=Math.floor(at)+1;i<Math.min(at+14,lane.length);i++){
+        const p=lane[i]
+        if(i-at<9&&p.dx*car.dx+p.dz*car.dz<.87)limit=Math.max(3.6,car.speed-brake*dt)
+        if(crossing.some(stripe=>onStripe(p,stripe,length)) ||
+          occupiedLane(car,Object.assign(probe,p),.15)){
+          // Reserve one lane sample and use the average safe speed over this tick.
+          const room=Math.max(0,i-at-1.35)
+          limit=Math.min(limit,Math.max(0,Math.sqrt(2*brake*room)-brake*dt*.5))
           break
         }
       }
       car.head.visible=(settings.environment?.night?.value||0)>.18
       car.tail.visible=car.head.visible||limit<car.speed||!limit
-      const before=car.speed
       car.speed=Math.min(limit,car.speed+2.3*dt)
-      if(limit<before&&limit>0)car.speed=Math.max(limit,before-5.5*dt)
       const step=dt*car.speed
       car.at+=step
       if(car.at>=lane.length-2){
@@ -207,20 +236,17 @@ export function createTraffic(scene,city,elevation,settings={}){
           model.visible=false
           continue
         }
-        const entry=lane[2]
-        // Leave enough room ahead at the entrance without blocking the
-        // adjacent lane. Otherwise opposing queues can deadlock at both ends.
-        if(Math.hypot(entry.x-player.x,entry.z-player.z)<7 ||
-          fleet.some(other=>other!==car && other.model.visible &&
-            overlaps(other,entry.x,entry.z,car.length+1,car.width+.24))){
-          car.at=lane.length-3
-          car.speed=0
-          continue
-        }
         car.at=2
       }
-      car.spin?.(step,dt)
       pose(car)
+      // Enforce contact at the actual pose, including turns and lane re-entry.
+      const entered=car.at<at
+      if((entered&&Math.hypot(car.x-player.x,car.z-player.z)<7)||occupiedLane(car,car,entered?1:0)){
+        car.at=at
+        car.speed=0
+        car.tail.visible=true
+        pose(car)
+      }else car.spin?.(step,dt)
     }
   }
   return {place,update,blocked,safeCrossing}
