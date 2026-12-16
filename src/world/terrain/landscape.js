@@ -62,7 +62,8 @@ export function addHorizon(scene,{himalaya,foothills,noise},sunDir,settings) {
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
   }`
   const mirror=new T.PerspectiveCamera()
-  mirror.layers.set(1)
+  mirror.layers.set(0)
+  mirror.layers.enable(1)
   const reflection=new T.WebGLRenderTarget(640,400)
   const uniforms={
     ...settings.environment,panorama:{value:himalaya},hills:{value:foothills},grain:{value:noise},seconds:{value:0},
@@ -82,34 +83,42 @@ export function addHorizon(scene,{himalaya,foothills,noise},sunDir,settings) {
     uniform vec4 rowboat;
     uniform mat4 mirrorPV;
     float n(vec2 p) {return texture2D(grain,p/256.).r-.5;}
-    vec2 waves(vec2 p,float t) {
-      vec2 a=vec2(t*.71,-t*1.25);
-      vec2 q=p*vec2(1.9,5.6);
-      vec2 mainWave=vec2(n(q+a),n(q+a+29.));
-      vec2 wavelet=vec2(n(q*2.9-a),n(q.yx*3.3+a));
-      return mainWave*.085 + wavelet*.045 + vec2(n(q*.24-a*.3),n(q*.56+a*.53))*.062;
+    float waveHeight(vec2 p,float t) {
+      return .11*sin(dot(p,vec2(.86,.5))*.34+t*1.08)
+        +.052*sin(dot(p,vec2(-.46,.89))*.67-t*1.47)
+        +.021*sin(dot(p,vec2(.16,-.99))*1.31+t*1.93)
+        +.009*sin(dot(p,vec2(.91,-.41))*2.1-t*2.42);
+    }
+    vec2 waveSlope(vec2 p,float t) {
+      vec2 a=vec2(.86,.5),b=vec2(-.46,.89),c=vec2(.16,-.99),d=vec2(.91,-.41);
+      return a*(.11*.34*cos(dot(p,a)*.34+t*1.08))
+        +b*(.052*.67*cos(dot(p,b)*.67-t*1.47))
+        +c*(.021*1.31*cos(dot(p,c)*1.31+t*1.93))
+        +d*(.009*2.1*cos(dot(p,d)*2.1-t*2.42));
     }
     void main() {
       vec3 ray=world-cameraPosition;
       float dist=length(ray);
       vec3 view=normalize(ray);
-      vec2 wave=waves(world.xz,seconds*.81)*mix(1.,.24,smoothstep(18.,130.,dist));
-      wave+=rain*vec2(n(world.xz*27.+seconds*8.),n(world.xz*26.-seconds*9.))*.075;
-      vec3 normal=normalize(vec3(wave.x,.98,wave.y));
+      vec2 wave=waveSlope(world.xz,seconds*.81)*mix(1.,.25,smoothstep(18.,130.,dist));
+      wave+=rain*vec2(n(world.xz*27.+seconds*8.),n(world.xz*26.-seconds*9.))*.035;
+      vec3 normal=normalize(vec3(-wave.x,1.,-wave.y));
       vec3 r=reflect(view,normal);
       vec3 reflected=horizon(vec3(r.x,abs(r.y),r.z));
       vec4 projected=mirrorPV*vec4(world,1.);
-      vec2 uv=projected.xy/projected.w*.5+.5+wave*vec2(.11,.35);
+      vec2 uv=projected.xy/projected.w*.5+.5+wave*vec2(.12,.2);
       if(lakeView && projected.w>0. && all(lessThan(abs(uv-.5),vec2(.495)))){
         vec3 objects=texture2D(viewReflection,uv).rgb;
         reflected=mix(reflected,objects,1.-smoothstep(80.,190.,dist));
       }
-      float grazing=pow(1.-clamp(dot(-view,normal),0.,1.),4.);
-      vec3 water=vec3(.008,.166,.174)*(.92+n(world.xz*.56+seconds*.09)*.24);
-      vec3 surface=mix(water,reflected*vec3(.78,.88,.92),.17+.54*grazing);
+      float facing=max(0.,dot(-view,normal));
+      float fresnel=.025+.975*pow(1.-facing,5.);
+      vec3 water=vec3(.012,.19,.23)+vec3(.002,.018,.022)*n(world.xz*.72+seconds*.06);
+      vec3 surface=mix(water,reflected*vec3(.84,.93,1.),.08+.84*fresnel);
       float light=max(0.,dot(r,sunDir));
-      surface+=vec3(1.,.79,.4)*(8.*pow(light,590.)+.58*pow(light,39.));
-      surface+=vec3(1.,.88,.68)*smoothstep(.071,.114,abs(wave.y))*.44;
+      surface+=vec3(1.,.88,.68)*(1.1*pow(light,140.)+.2*pow(light,34.));
+      float crest=.5+.5*sin(waveHeight(world.xz,seconds*.81)*19.);
+      surface+=vec3(.20,.37,.39)*smoothstep(.88,.99,crest)*.10;
       surface*=mix(1.,.16,night)*(1.-.39*cloud);
       if(abs(rowboat.w)>.05 && dist<34.){
         vec2 offset=world.xz-rowboat.xy;
@@ -152,11 +161,16 @@ export function addHorizon(scene,{himalaya,foothills,noise},sunDir,settings) {
         mirror.updateMatrixWorld()
         uniforms.mirrorPV.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
         skybox.position.copy(mirror.position)
+        lake.visible=false
+        const target=renderer.getRenderTarget(),shadowAutoUpdate=renderer.shadowMap.autoUpdate
         renderer.shadowMap.autoUpdate=false
         renderer.setRenderTarget(reflection)
-        renderer.render(scene,mirror)
-        renderer.setRenderTarget(null)
-        renderer.shadowMap.autoUpdate=true
+        try{renderer.render(scene,mirror)}
+        finally{
+          renderer.setRenderTarget(target)
+          renderer.shadowMap.autoUpdate=shadowAutoUpdate
+          lake.visible=true
+        }
       }
       skybox.position.copy(camera.position)
     },

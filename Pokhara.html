@@ -4336,40 +4336,48 @@ void main() {
   void main(){
     world=(modelMatrix*vec4(position,1.)).xyz;
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-  }`,o=new Vt;o.layers.set(1);let l=new fn(640,400),c={...s.environment,panorama:{value:e},hills:{value:t},grain:{value:n},seconds:{value:0},sunDir:{value:i},viewReflection:{value:l.texture},mirrorPV:{value:new Xe},lakeView:{value:!1},rowboat:{value:new bt}},h=new Ne(new Ht(3460,40,24),new xt({vertexShader:a,uniforms:c,side:gn,depthWrite:!1,fragmentShader:jl+"void main(){gl_FragColor=vec4(horizon(normalize(world-cameraPosition)),1.);}"}));h.layers.enable(1),h.renderOrder=4;let u=new Ne(new ct(js,js,224,224),new xt({uniforms:c,vertexShader:a,fragmentShader:jl+`
+  }`,o=new Vt;o.layers.set(0),o.layers.enable(1);let l=new fn(640,400),c={...s.environment,panorama:{value:e},hills:{value:t},grain:{value:n},seconds:{value:0},sunDir:{value:i},viewReflection:{value:l.texture},mirrorPV:{value:new Xe},lakeView:{value:!1},rowboat:{value:new bt}},h=new Ne(new Ht(3460,40,24),new xt({vertexShader:a,uniforms:c,side:gn,depthWrite:!1,fragmentShader:jl+"void main(){gl_FragColor=vec4(horizon(normalize(world-cameraPosition)),1.);}"}));h.layers.enable(1),h.renderOrder=4;let u=new Ne(new ct(js,js,224,224),new xt({uniforms:c,vertexShader:a,fragmentShader:jl+`
     uniform sampler2D viewReflection;
     uniform bool lakeView;
     uniform vec4 rowboat;
     uniform mat4 mirrorPV;
     float n(vec2 p) {return texture2D(grain,p/256.).r-.5;}
-    vec2 waves(vec2 p,float t) {
-      vec2 a=vec2(t*.71,-t*1.25);
-      vec2 q=p*vec2(1.9,5.6);
-      vec2 mainWave=vec2(n(q+a),n(q+a+29.));
-      vec2 wavelet=vec2(n(q*2.9-a),n(q.yx*3.3+a));
-      return mainWave*.085 + wavelet*.045 + vec2(n(q*.24-a*.3),n(q*.56+a*.53))*.062;
+    float waveHeight(vec2 p,float t) {
+      return .11*sin(dot(p,vec2(.86,.5))*.34+t*1.08)
+        +.052*sin(dot(p,vec2(-.46,.89))*.67-t*1.47)
+        +.021*sin(dot(p,vec2(.16,-.99))*1.31+t*1.93)
+        +.009*sin(dot(p,vec2(.91,-.41))*2.1-t*2.42);
+    }
+    vec2 waveSlope(vec2 p,float t) {
+      vec2 a=vec2(.86,.5),b=vec2(-.46,.89),c=vec2(.16,-.99),d=vec2(.91,-.41);
+      return a*(.11*.34*cos(dot(p,a)*.34+t*1.08))
+        +b*(.052*.67*cos(dot(p,b)*.67-t*1.47))
+        +c*(.021*1.31*cos(dot(p,c)*1.31+t*1.93))
+        +d*(.009*2.1*cos(dot(p,d)*2.1-t*2.42));
     }
     void main() {
       vec3 ray=world-cameraPosition;
       float dist=length(ray);
       vec3 view=normalize(ray);
-      vec2 wave=waves(world.xz,seconds*.81)*mix(1.,.24,smoothstep(18.,130.,dist));
-      wave+=rain*vec2(n(world.xz*27.+seconds*8.),n(world.xz*26.-seconds*9.))*.075;
-      vec3 normal=normalize(vec3(wave.x,.98,wave.y));
+      vec2 wave=waveSlope(world.xz,seconds*.81)*mix(1.,.25,smoothstep(18.,130.,dist));
+      wave+=rain*vec2(n(world.xz*27.+seconds*8.),n(world.xz*26.-seconds*9.))*.035;
+      vec3 normal=normalize(vec3(-wave.x,1.,-wave.y));
       vec3 r=reflect(view,normal);
       vec3 reflected=horizon(vec3(r.x,abs(r.y),r.z));
       vec4 projected=mirrorPV*vec4(world,1.);
-      vec2 uv=projected.xy/projected.w*.5+.5+wave*vec2(.11,.35);
+      vec2 uv=projected.xy/projected.w*.5+.5+wave*vec2(.12,.2);
       if(lakeView && projected.w>0. && all(lessThan(abs(uv-.5),vec2(.495)))){
         vec3 objects=texture2D(viewReflection,uv).rgb;
         reflected=mix(reflected,objects,1.-smoothstep(80.,190.,dist));
       }
-      float grazing=pow(1.-clamp(dot(-view,normal),0.,1.),4.);
-      vec3 water=vec3(.008,.166,.174)*(.92+n(world.xz*.56+seconds*.09)*.24);
-      vec3 surface=mix(water,reflected*vec3(.78,.88,.92),.17+.54*grazing);
+      float facing=max(0.,dot(-view,normal));
+      float fresnel=.025+.975*pow(1.-facing,5.);
+      vec3 water=vec3(.012,.19,.23)+vec3(.002,.018,.022)*n(world.xz*.72+seconds*.06);
+      vec3 surface=mix(water,reflected*vec3(.84,.93,1.),.08+.84*fresnel);
       float light=max(0.,dot(r,sunDir));
-      surface+=vec3(1.,.79,.4)*(8.*pow(light,590.)+.58*pow(light,39.));
-      surface+=vec3(1.,.88,.68)*smoothstep(.071,.114,abs(wave.y))*.44;
+      surface+=vec3(1.,.88,.68)*(1.1*pow(light,140.)+.2*pow(light,34.));
+      float crest=.5+.5*sin(waveHeight(world.xz,seconds*.81)*19.);
+      surface+=vec3(.20,.37,.39)*smoothstep(.88,.99,crest)*.10;
       surface*=mix(1.,.16,night)*(1.-.39*cloud);
       if(abs(rowboat.w)>.05 && dist<34.){
         vec2 offset=world.xz-rowboat.xy;
@@ -4384,7 +4392,7 @@ void main() {
         surface+=vec3(.66,.85,.78)*trail*(froth*bubbles+.14*ripple*(1.-smoothstep(.1,1.,abs(edge))))*min(1.,abs(rowboat.w)*.26);
       }
       gl_FragColor=vec4(mix(surface,vec3(.10,.29,.35)*(1.-.87*night)*(1.-.33*cloud),smoothstep(80.,222.,dist)),1.);
-    }`}));u.rotation.x=-Math.PI/2,r.add(h,u),u.renderOrder=2;let d=new B;return{uniforms:c,update(p,m,x,f,g){f?c.rowboat.value.set(f.position.x,f.position.z,f.rotation.y,g):c.rowboat.value.w=0,c.seconds.value=x;let{x:v,y:_,z:y}=m.position,S=s.profile.reflection;!S&&l.width>1&&l.setSize(1,1),S&&S!==l.width&&l.setSize(S,S*5/8);let b=!!S&&u.visible&&_>-.43+.02&&_<30&&v<1100&&y<1770&&y>-2650;c.lakeView.value=b,b&&(o.position.set(v,2*-.43-_,y),m.getWorldDirection(d),d.y*=-1,o.lookAt(d.add(o.position)),o.projectionMatrix.copy(m.projectionMatrix),o.updateMatrixWorld(),c.mirrorPV.value.multiplyMatrices(o.projectionMatrix,o.matrixWorldInverse),h.position.copy(o.position),p.shadowMap.autoUpdate=!1,p.setRenderTarget(l),p.render(r,o),p.setRenderTarget(null),p.shadowMap.autoUpdate=!0),h.position.copy(m.position)},place(p,m,x,f){u.visible=f.water.length>0||f.roads.some(([g])=>g==="river"),u.visible&&uf(u,p,m,x,-.43)}}}function Nt(r,e){r.beginPath(),r.moveTo(e[0],e[1]);for(let t=2;t<e.length;t+=2)r.lineTo(e[t],e[t+1])}function uf(r,e,t,n,i){r.position.set(e,i,t);let s=r.geometry.attributes.position;for(let a=0;a<s.count;a++)s.setZ(a,n(e+s.getX(a),t-s.getY(a)));s.needsUpdate=!0,r.geometry.computeVertexNormals(),r.geometry.computeBoundingSphere()}var js=448;function a1(r,e,t,n,i){let s={value:i.profile.grass},a=new gi(new Float32Array(50625),225,225,xi,Ln),o=new zr,l=[],c=[],h=[];for(let p=0;p<7;p++){let m=p*2.4,x=Math.cos(m),f=Math.sin(m),g=l.length/3,v=.115+.055*Math.cos(p*1.3);for(let[_,y,S]of[[0,.012,.042],[.55,.008,.069],[1,0,.107]])for(let b of y?[-1,1]:[1])l.push(x*S-f*y*b,_*v,f*S+x*y*b),c.push(.029+_*.22,.055+_*.31,.009+_*.044);h.push(g,g+1,g+2,g+2,g+1,g+3,g+2,g+3,g+4)}o.setIndex(h),o.setAttribute("position",new Se(l,3)),o.setAttribute("color",new Se(c,3)),o.computeVertexNormals(),o.instanceCount=4096;let u=new lt({vertexColors:!0,side:ht});u.onBeforeCompile=p=>{p.uniforms.seconds=qn,p.uniforms.land={value:t},p.uniforms.sideCount=s,p.uniforms.grid={value:a},p.uniforms.center={value:n},p.vertexShader=Yr+`
+    }`}));u.rotation.x=-Math.PI/2,r.add(h,u),u.renderOrder=2;let d=new B;return{uniforms:c,update(p,m,x,f,g){f?c.rowboat.value.set(f.position.x,f.position.z,f.rotation.y,g):c.rowboat.value.w=0,c.seconds.value=x;let{x:v,y:_,z:y}=m.position,S=s.profile.reflection;!S&&l.width>1&&l.setSize(1,1),S&&S!==l.width&&l.setSize(S,S*5/8);let b=!!S&&u.visible&&_>-.43+.02&&_<30&&v<1100&&y<1770&&y>-2650;if(c.lakeView.value=b,b){o.position.set(v,2*-.43-_,y),m.getWorldDirection(d),d.y*=-1,o.lookAt(d.add(o.position)),o.projectionMatrix.copy(m.projectionMatrix),o.updateMatrixWorld(),c.mirrorPV.value.multiplyMatrices(o.projectionMatrix,o.matrixWorldInverse),h.position.copy(o.position),u.visible=!1;let M=p.getRenderTarget(),T=p.shadowMap.autoUpdate;p.shadowMap.autoUpdate=!1,p.setRenderTarget(l);try{p.render(r,o)}finally{p.setRenderTarget(M),p.shadowMap.autoUpdate=T,u.visible=!0}}h.position.copy(m.position)},place(p,m,x,f){u.visible=f.water.length>0||f.roads.some(([g])=>g==="river"),u.visible&&uf(u,p,m,x,-.43)}}}function Nt(r,e){r.beginPath(),r.moveTo(e[0],e[1]);for(let t=2;t<e.length;t+=2)r.lineTo(e[t],e[t+1])}function uf(r,e,t,n,i){r.position.set(e,i,t);let s=r.geometry.attributes.position;for(let a=0;a<s.count;a++)s.setZ(a,n(e+s.getX(a),t-s.getY(a)));s.needsUpdate=!0,r.geometry.computeVertexNormals(),r.geometry.computeBoundingSphere()}var js=448;function a1(r,e,t,n,i){let s={value:i.profile.grass},a=new gi(new Float32Array(50625),225,225,xi,Ln),o=new zr,l=[],c=[],h=[];for(let p=0;p<7;p++){let m=p*2.4,x=Math.cos(m),f=Math.sin(m),g=l.length/3,v=.115+.055*Math.cos(p*1.3);for(let[_,y,S]of[[0,.012,.042],[.55,.008,.069],[1,0,.107]])for(let b of y?[-1,1]:[1])l.push(x*S-f*y*b,_*v,f*S+x*y*b),c.push(.029+_*.22,.055+_*.31,.009+_*.044);h.push(g,g+1,g+2,g+2,g+1,g+3,g+2,g+3,g+4)}o.setIndex(h),o.setAttribute("position",new Se(l,3)),o.setAttribute("color",new Se(c,3)),o.computeVertexNormals(),o.instanceCount=4096;let u=new lt({vertexColors:!0,side:ht});u.onBeforeCompile=p=>{p.uniforms.seconds=qn,p.uniforms.land={value:t},p.uniforms.sideCount=s,p.uniforms.grid={value:a},p.uniforms.center={value:n},p.vertexShader=Yr+`
       uniform highp sampler2D land,grid;
       uniform vec2 center;
       uniform int sideCount;
