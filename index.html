@@ -22,13 +22,14 @@
  <symbol id="bike" viewBox="0 0 24 24"><circle cx="5" cy="16.5" r="4"/><circle cx="19" cy="16.5" r="4"/><path d="m5 16.5 4-8 4 8H5m8 0 3-9H9M6 5h4m9 11.5L15 4h3"/></symbol>
  <symbol id="scooter" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.6"/><circle cx="19" cy="18" r="2.6"/><path d="M8 18h5l5-6m1 3L16 4h-5"/></symbol>
  <symbol id="rowboat" viewBox="0 0 24 24"><path d="m2 12 3 5h14l3-5H2Zm4-3 1-6 11 6m-5-3v6M2 20q2.5 2 5 0 2.5 2 5 0 2.5 2 5 0 2.5 2 5 0"/></symbol>
+ <symbol id="bowl" viewBox="0 0 24 24"><path d="M2 11h20a10 10 0 0 1-20 0ZM8 21h8M7 8c-3-3 3-3 0-6m5 6c-3-3 3-3 0-6m5 6c-3-3 3-3 0-6"/></symbol>
  <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
  <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm13 1 5 5m0-5-5 5"/></symbol>
  <symbol id="leap" viewBox="0 0 24 24"><path d="M12 16V3m-6 6 6-6 6 6M5 21h14"/></symbol>
  <symbol id="brake" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 8v5m0 2.8v.1M4 5a11 11 0 0 0 0 14m16 0a11 11 0 0 0 0-14"/></symbol>
  <symbol id="sprint-icon" viewBox="0 0 24 24"><circle cx="16" cy="4" r="2"/><path d="m5 10 3-3h5l3 5h4m-7-5-4 7 5 2 1 6M9 14l-3 5H2"/></symbol>
 </svg>
-<canvas id="view" tabindex="0" aria-label="3D Pokhara. Jog with WASD or the arrow keys. Hold Z to walk or Shift to sprint. Space to jump or brake. V to switch between walking, bicycle and electric scooter. B to board at Lakeside or return to the dock. Click to capture the mouse, move to look, Esc to release. Scroll to zoom. G for settings and M for the map."></canvas>
+<canvas id="view" tabindex="0" aria-label="3D Pokhara. Jog with WASD or the arrow keys. Hold Z to walk or Shift to sprint. Space to jump or brake. V to switch between walking, bicycle and electric scooter. R to buy and eat at a food cart. B to pay for a boat at Lakeside or return to the dock for free. Click to capture the mouse, move to look, Esc to release. Scroll to zoom. G for settings and M for the map."></canvas>
 <div id="hud">
   <div class="place glass">
     <svg class="peaks" viewBox="0 0 54 46" aria-hidden="true"><circle cx="36" cy="10" r="5" stroke="none" fill="currentColor"/><path d="m2 35 18-29 12 20 6-10 14 19H2Zm11-17 6 2.5 4-5 5 3.5M32 26l-5 9M10 41h34" stroke-width="2.7"/></svg>
@@ -44,7 +45,10 @@
   <button id="settingsButton" class="glass square" title="Graphics and weather (G)" aria-label="Graphics and weather" aria-haspopup="dialog"><svg><use href="#sliders"/></svg></button>
   <button id="sound" class="glass square" aria-label="Mute sound"><svg><use href="#speaker"/></svg></button>
   <button id="wallet" class="glass" title="Find money on the map"><span aria-hidden="true">रु</span><output>Rs 0</output></button>
-  <button id="board" class="glass" hidden><svg><use href="#rowboat"/></svg><span>Board boat</span><kbd>B</kbd></button>
+  <div id="offers">
+    <button id="food" class="glass" hidden><svg><use href="#bowl"/></svg><span></span><kbd>R</kbd></button>
+    <button id="board" class="glass" hidden><svg><use href="#rowboat"/></svg><span>Board boat</span><kbd>B</kbd></button>
+  </div>
   <button id="mini" aria-label="Open city map" title="Open city map (M)"><canvas width="380" height="380"></canvas><span>N</span></button>
   <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
   <div class="hints glass">

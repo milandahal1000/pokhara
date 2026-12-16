@@ -179,12 +179,7 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
   const money=wallet.places
   const remaining=()=>money.length.toLocaleString('en-US')+' left'
   const rupees=n=>'Rs '+n.toLocaleString('en-US')
-  function balance(){
-    const amount=rupees(wallet.balance)
-    $('#wallet output').textContent=amount
-    $('#wallet').setAttribute('aria-label','Wallet, '+amount+'. Find money on the map')
-  }
-  balance()
+  let shownBalance
   const shops=places.filter(p=>p[3]==='shop')
   const carts=places.filter(p=>p[3]==='food cart')
   const placeholder=query.placeholder
@@ -611,8 +606,13 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
   $('#wallet').onclick=()=>open('money')
   const districts=[...landmarks.filter(p=>p!==dockStop&&p[0]!=='Phewa Lake'),...localities]
   return pickup=>{
+    if(wallet.balance!==shownBalance){
+      shownBalance=wallet.balance
+      const amount=rupees(shownBalance)
+      $('#wallet output').textContent=amount
+      $('#wallet').setAttribute('aria-label','Wallet, '+amount+'. Find money on the map')
+    }
     if(pickup!==undefined){
-      balance()
       if(pickup)sound.collect()
       message(pickup?'+'+rupees(pickup[4])+' · Wallet '+rupees(wallet.balance):'Already collected')
     }

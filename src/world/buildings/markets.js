@@ -5,9 +5,9 @@ import {createAvatar} from '../../simulation/character/avatar.js'
 import {pathWidth} from '../roads/street.js'
 
 const menus=[
-  ['Lakeside Momo Cart','मोमो','MOMO','steamed dumplings','#a12922','#f4e5c1',-6],
-  ['Lakeside Juice Cart','फलफूल','JUICE','fresh fruit','#096b5e','#ffbb38',-24.9],
-  ['Lakeside Tea Cart','चिया','CHIYA','masala tea','#21456c','#ffdf99',-44.7]
+  ['Lakeside Momo Cart','मोमो','MOMO','steamed dumplings','#a12922','#f4e5c1',-6,{item:'momo',name:'momos',price:50}],
+  ['Lakeside Juice Cart','फलफूल','JUICE','fresh fruit','#096b5e','#ffbb38',-24.9,{item:'juice',name:'fresh juice',price:25}],
+  ['Lakeside Tea Cart','चिया','CHIYA','masala tea','#21456c','#ffdf99',-44.7,{item:'tea',name:'masala tea',price:25}]
 ]
 const cream=0xffead1,steel=0xb9c1be,rubber=0x232325,brass=0xce963f
 const {PI,sin,cos}=Math
@@ -176,7 +176,7 @@ function cart(scene,menu,index,assets){
   vendor.group.rotation.y=PI
   vendor.group.position.set(.04,0,-.625)
   group.add(vendor.group)
-  return {group,vendor,food}
+  return {group,vendor,food,offer:menu[7]}
 }
 
 function findSites({center,storefronts,paths},city,roads,obstacles,elevation){
@@ -222,7 +222,7 @@ export function markets(scene,city,elevation){
   }))
   const stops=shore.map(({x,z},i)=>{
     const [name,local,english,tags]=menus[i]
-    return [name,x,z,'food cart',[local+' · '+tags,english,'street food'].join('|')]
+    return [name,x,z,'food cart',[local+' · '+tags+' · Rs '+carts[i].offer.price,english,'street food'].join('|')]
   })
   function place(district,local,obstacles){
     const {center}=district.userData
@@ -271,8 +271,17 @@ export function markets(scene,city,elevation){
     }
   }
   function occludes(x,y,z){
-    return carts.some(cart=>cart.active && y<cart.group.position.y+2.85 &&
-      (x-cart.poleX)**2+(z-cart.poleZ)**2<1.48**2)
+    return carts.some(cart=>{
+      if(!cart.active)return false
+      const height=y-cart.group.position.y
+      // Keep the camera below the parasol clear of its narrow support pole.
+      return height<2.85&&(x-cart.poleX)**2+(z-cart.poleZ)**2<(height<1.95?.2:1.48)**2
+    })
   }
-  return {stops,place,update,occludes}
+  function nearby(player){
+    // Carts are reused at different storefronts as districts load.
+    return carts.find(({active,group:{position}})=>active&&
+      (position.x-player.x)**2+(position.z-player.z)**2<=3.4**2)
+  }
+  return {stops,place,update,occludes,nearby}
 }

@@ -6,7 +6,7 @@ Explore Pokhara in 3D on foot, by bicycle or electric scooter, or in a rowboat o
 
 1. [Download Pokhara.html](https://github.com/milandahal1000/pokhara/raw/refs/heads/main/Pokhara.html) (about 83 MiB). If the browser displays code, save the page as `Pokhara.html`.
 2. Open the saved file in a browser with WebGL 2 and hardware acceleration enabled.
-3. Wait for the Lakeside promenade to appear. Press **W** to jog, **B** to board a boat or **M** to open the map.
+3. Wait for the Lakeside promenade to appear. Hold **W** to jog through the first gold coin. Spend the Rs 50 on momos at the cart or press **B** near the lake for a boat trip.
 
 The file includes the game, Three.js, map data, textures and sound recordings. You can copy it to another computer and play without an internet connection, server or account.
 
@@ -68,8 +68,8 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 | Sprint or boost while riding | Hold Shift while moving | Toggle the runner button |
 | Jump on foot | Space | Up arrow button |
 | Walk from Lakeside onto the signed wooden boat dock | WASD or arrow keys | Joystick |
-| Board from the Lakeside dock | B | Board boat |
-| Board the nearest boat from the promenade | B | Board boat when shown |
+| Buy and eat or drink at a cart on foot | R | Tap the priced Buy button |
+| Board from the Lakeside dock or promenade (Rs 50) | B | Board boat when shown |
 | Find the dock on the map | M → Lakeside Boat Dock | Map icon → Lakeside Boat Dock |
 | Return to the boarding spot | B or V | Return to dock |
 | Skip an arrival scene | Esc, Space or click | Tap the scene |
@@ -94,7 +94,7 @@ Click the 3D view to hide the pointer and look freely. Press **G**, **M** or **C
 
 The character editor saves changes in local browser storage when available. Drag the preview to rotate the character and use Reset to restore the original appearance.
 
-## Collecting money
+## Collecting and spending money
 
 Pokhara has 39,849 coins. The original 32 locations award 50, 100 or 200 in-game rupees. Each new street or path pickup adds 25 rupees. Walk, cycle or ride a scooter within 2.2 metres to collect one.
 
@@ -102,7 +102,9 @@ Start at Lakeside and follow the promenade straight ahead. The first coin is abo
 
 Press **M → Money** or select your wallet to see coins around you. Select a gold **Rs** pin or search by street or landmark to see a coin’s value and distance. Map selections and fast travel never award money. Walk or ride through the coin in the 3D world to collect it once.
 
-The browser saves your progress locally when storage is available. The offline file and the local server have separate saves. Changing browsers, server ports or file paths can start a fresh wallet.
+Walk up to a food cart or use **M → Street food → Visit** to reach a Lakeside vendor. Press **R** or tap the priced **Buy** button to eat momos (Rs 50), drink fresh juice (Rs 25) or have masala tea (Rs 25). Your character consumes the order at the cart. The map shows prices and directions. Purchases only happen in the 3D world.
+
+The browser saves your collected coins and spending locally when storage is available. The offline file and the local server have separate saves. Changing browsers, server ports or file paths can start a fresh wallet.
 
 ## Collisions
 
@@ -147,6 +149,8 @@ Drag to pan. Zoom in to see individual buildings, then select an outline for ava
 Search **waterfall** for the seven waterfall stops or **temple** for mapped shrines. Visits to waterfalls and selected landmarks open with a 4.6-second camera sweep. Skip it at any time or turn on reduced motion in your operating system to disable these scenes.
 
 ## Rowing and sound
+
+Each trip costs **Rs 50** in game currency. You pay once when you board. Returning to the dock is free. If your wallet is short, follow the gold dots on the minimap to collect more coins.
 
 Choose **Lakeside** or search for **Fewa Lake**. Follow the **Phewa Lake BOATING** sign from the promenade onto the wooden Lakeside Boat Dock, then press **B** to board from either open side. You can also choose **Lakeside Boat Dock** on the map. The existing **B** shortcut still boards the nearest of 12 moored boats from the promenade. Hold **W** to row, **S** to reverse, **A** or **D** to turn, **Shift** to row faster and **Space** to brake. On touchscreens use the joystick, boost and brake. You can look around while coasting. The boat stays on Phewa Lake and stops short of the shore and islands. **Return to dock** takes you back to your boarding spot. To explore the island on foot, choose **Tal Barahi Temple** from the map.
 
@@ -196,7 +200,7 @@ These steps are optional. Install [Node.js](https://nodejs.org/) with npm and np
 node check.mjs
 ```
 
-The checks cover map search, coin placement and saves, travel, temple coverage, waterfalls, buildings, terrain, wall sliding, wheel clearance, graphics defaults, weather, block retention, pedestrian crossings, traffic braking, boarding, hull collisions, rowing, docking, gliders, foot contacts, sprint turns, jumping and riding. A successful run ends with `passed.`
+The checks cover map search, coin placement and saves, spending, eating and drinking, boat fares, travel, temple coverage, waterfalls, buildings, terrain, wall sliding, wheel clearance, graphics defaults, weather, block retention, pedestrian crossings, traffic braking, boarding, hull collisions, rowing, docking, gliders, foot contacts, sprint turns, jumping and riding. A successful run ends with `passed.`
 
 ### Build Pokhara.html
 

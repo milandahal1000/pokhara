@@ -71,14 +71,21 @@ export function createWallet(city,storage){
   }
   places.forEach(index)
   streetCoins(city,place=>{places.push(place);index(place)},around)
-  // Keep only known location IDs in the save. Derive the balance from their rewards.
+  // Old saves are just a list of pickup IDs. Never trust a saved cash balance.
   const rewards=new Map(places.map(p=>[id(p),p[4]]))
+  let earned=0,spent=0
   function load(){
     const before=claimed.size
     try{
       storage??=localStorage
-      const ids=JSON.parse(storage.getItem(key))
-      if(Array.isArray(ids))for(const saved of ids)if(rewards.has(saved))claimed.add(saved)
+      const saved=JSON.parse(storage.getItem(key))
+      const ids=Array.isArray(saved)?saved:saved?.claimed
+      if(!Array.isArray(ids))return
+      for(const name of ids)if(rewards.has(name)&&!claimed.has(name)){
+        claimed.add(name)
+        earned+=rewards.get(name)
+      }
+      if(Number.isSafeInteger(saved.spent))spent=Math.max(spent,Math.min(earned,saved.spent))
     }catch{}
     if(claimed.size===before)return
     let left=0
@@ -86,6 +93,18 @@ export function createWallet(city,storage){
     places.length=left
   }
   load()
+  function save(){
+    const ids=[...claimed]
+    try{storage.setItem(key,JSON.stringify(spent?{claimed:ids,spent}:ids))}catch{}
+  }
+  function spend(price){
+    if(!Number.isSafeInteger(price)||price<=0)return false
+    load()
+    if(price>earned-spent)return false
+    spent+=price
+    save()
+    return true
+  }
   function collect(player,speed){
     // Fast travel can land on a coin without any movement through the world.
     if(!(speed>0))return
@@ -96,15 +115,12 @@ export function createWallet(city,storage){
     if(at<0)return false
     places.splice(at,1)
     claimed.add(id(place))
-    try{storage.setItem(key,JSON.stringify([...claimed]))}catch{}
+    earned+=place[4]
+    save()
     return place
   }
   function nearby({x,z,boating}){
     if(!boating)return around(x,z,2.2).find(([,a,b])=>(x-a)**2+(z-b)**2<2.2**2)
   }
-  return {places,collect,nearby,around,get balance(){
-    let amount=0
-    for(const name of claimed)amount+=rewards.get(name)
-    return amount
-  }}
+  return {places,collect,spend,nearby,around,get balance(){return earned-spent}}
 }

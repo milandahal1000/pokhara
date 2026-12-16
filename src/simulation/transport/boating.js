@@ -3,6 +3,8 @@ import {start} from '../../world/city.js'
 import {dock as pier,onDock} from '../../world/landmarks/dock.js'
 import {batch} from '../../shared/batch.js'
 
+export const boatFare=50
+
 // Round the ends of a 6 m hull with a capsule along its keel.
 const radius=.84
 function hull(x,z,angle){
@@ -71,10 +73,11 @@ export function boating(shore,avatar,city,player,motion){
     }
     return closest
   }
-  function board(){
-    if(boat||motion.jumping)return false
-    boat=nearest()
-    if(!boat)return false
+  function board(wallet){
+    if(boat||motion.jumping||motion.meal)return false
+    const available=nearest()
+    if(!available||!wallet.spend(boatFare))return false
+    boat=available
     const {hull,berth}=boat
     rig.add(hull)
     hull.position.set(0,0,0)

@@ -52,7 +52,7 @@ export function approach(city,place,quick=false) {
   if(place[3]==='food cart'){
     // Approach from the walking lane, facing across the promenade to the cart.
     const c=Math.cos(start.yaw),s=Math.sin(start.yaw)
-    return {x:a-2.94*c-3.3*s,z:b-2.94*s+3.3*c,yaw:start.yaw+.36,pitch:.16,distance:3.75}
+    return {x:a-2.45*c-1.45*s,z:b-2.45*s+1.45*c,yaw:start.yaw+.78,pitch:.16,distance:3.75}
   }
   if(a===start.x && b===start.z)return {...start}
   const view=Object.hasOwn(viewpoints,name)&&viewpoints[name]

@@ -2,6 +2,7 @@ import {message,controls} from './src/interface/controls.js'
 import * as T from './vendor/three.module.min.js'
 import {pedestrians} from './src/simulation/pedestrians/walkers.js'
 import {createAvatar} from './src/simulation/character/avatar.js'
+import {dining} from './src/simulation/character/dining.js'
 import {locomotion} from './src/simulation/character/locomotion.js'
 import {indexCity,start,waterLevel} from './src/world/city.js'
 import {addHorizon} from './src/world/terrain/landscape.js'
@@ -19,7 +20,7 @@ import {markets} from './src/world/buildings/markets.js'
 import {createTraffic} from './src/simulation/traffic/traffic.js'
 import {setupMap} from './src/interface/map/map.js'
 import {getHeight} from './src/world/terrain/terrain.js'
-import {boating} from './src/simulation/transport/boating.js'
+import {boating,boatFare} from './src/simulation/transport/boating.js'
 import {templeSites} from './src/world/landmarks/temples.js'
 import {waterfalls} from './src/world/landmarks/waterfalls.js'
 import {cinema} from './src/interface/cinema.js'
@@ -89,7 +90,8 @@ async function main(){
   const avatar=createAvatar(),shadow=contact()
   const motion=createMotion(avatar.group)
   const boats=boating(shore.group,avatar,city,player,motion)
-  const boardButton=$('#board')
+  const boardButton=$('#board'),foodButton=$('#food')
+  const eat=dining(avatar)
   avatar.group.rotation.order='YXZ'
   const market=markets(scene,city,elevation),traffic=createTraffic(scene,city,elevation,settings)
   data.places.push(...market.stops)
@@ -112,6 +114,7 @@ async function main(){
     rebuild(true)
   })
   function setMode(mode){
+    if(motion.meal)eat(motion.meal.item,1)
     motion.setMode(mode)
     pullback=lead=0
     arm=Infinity
@@ -121,7 +124,7 @@ async function main(){
     shadow.visible=!player.boating
     const riding=mode!=='walk',ride=$('#ride'),jump=$('#jump')
     ride.hidden=player.boating
-    boardButton.querySelector('span').textContent=player.boating?'Return to dock':'Board boat'
+    boardButton.querySelector('span').textContent=player.boating?'Return to dock':'Board boat · Rs '+boatFare
     const label={walk:'Ride',bike:'Bicycle',scooter:'E-scooter',boat:'Boat'}[mode]
     const next={walk:'Ride a bicycle',bike:'Ride an electric scooter',scooter:'Walk',boat:'Return to dock'}[mode]
     ride.title=next+' (V)'
@@ -139,21 +142,40 @@ async function main(){
     avatar.group.rotation.set(0,-player.yaw,0)
     shadow.scale.y=riding?2:1
   }
+  function shortfall(price){
+    message('Collect Rs '+(price-wallet.balance)+' more from gold coins')
+  }
+  function buyFood(){
+    if(motion.meal||motion.jumping)return
+    if(motion.mode!=='walk')return message('Go to a food cart on foot')
+    const cart=market.nearby(player)
+    if(!cart)return message('Walk up to a street food cart')
+    const {item,name,price}=cart.offer
+    if(!wallet.spend(price))return shortfall(price)
+    motion.stopWalking()
+    motion.recoil=null
+    const {x,z}=cart.group.position
+    const heading=Math.atan2(x-player.x,player.z-z)
+    const angle=heading-2.12-player.yaw
+    motion.meal={item,heading,elapsed:0,pan:Math.atan2(Math.sin(angle),Math.cos(angle))}
+    message((item==='momo'?'Eating ':'Drinking ')+name+' · −Rs '+price)
+  }
   let landing
   function board(){
     if(player.boating)return travel(landing)
-    if(motion.jumping)return
+    if(motion.jumping||motion.meal)return
     const previous={...player,pitch:input.pitch,distance:input.distance}
-    if(!boats.board())return message('Walk to the end of the Lakeside Boat Dock')
+    if(!boats.board(wallet))return boats.nearest()?shortfall(boatFare):message('Walk to the end of the Lakeside Boat Dock')
     landing=previous
     input.pitch=.23
     input.distance=7.3
     keys.clear()
     setMode('boat')
+    message('Boat fare · −Rs '+boatFare)
   }
   function cycle(){
     if(player.boating)return board()
-    if(motion.jumping)return
+    if(motion.jumping||motion.meal)return
     const mode={walk:'bike',bike:'scooter',scooter:'walk'}[motion.mode]
     setMode(mode)
     if(motion.vehicle&&!body.fits(player.x,player.z,player.yaw)){
@@ -186,7 +208,7 @@ async function main(){
     keys.clear()
     return true
   }
-  const input=controls(player,motion,cycle,board,sound)
+  const input=controls(player,motion,cycle,board,buyFood,sound)
   const {keys,stick}=input
   travel(start)
   const wallet=createWallet(city)
@@ -212,7 +234,8 @@ async function main(){
     if(actual)motion.spin(Math.sign(speed)*actual*dt)
     return actual
   }
-  let last=0,time=0
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+  let last=0,time=0,offer
   const frame=now=>{
     const elapsed=(now-last)*.001,dt=Math.min(.10,elapsed)
     last=now
@@ -223,16 +246,37 @@ async function main(){
     screen.sample(elapsed)
     climate(paused?0:dt,time)
     const previous=elevation(player.x,player.z)
-    const speed=paused?0:move(dt)
-    const {x,z,yaw}=player
+    const {meal}=motion
+    const speed=paused||meal?0:move(dt)
+    const {x,z}=player
     const paths=world.update(time)
-    boardButton.hidden=!player.boating&&!boats.nearest()
+    boardButton.hidden=!!meal||(!player.boating&&!boats.nearest())
     const y=player.boating?waterLevel+.018*Math.sin(time*1.47):elevation(x,z)
     motion.step(dt,y-previous)
     const walking=motion.mode==='walk'
-    const glance=-Math.sin(yaw+avatar.group.rotation.y)*.72*(1-T.MathUtils.smoothstep(speed,.5,3.3))
+    const next=walking&&!meal&&!motion.jumping?market.nearby(player)?.offer:null
+    if(offer!==next){
+      offer=next
+      foodButton.hidden=!offer
+      if(offer)foodButton.querySelector('span').textContent='Buy '+offer.name+' · Rs '+offer.price
+    }
+    let yaw=player.yaw,closeup=0
+    if(meal){
+      if(!paused)meal.elapsed+=dt
+      const turn=meal.heading+avatar.group.rotation.y
+      avatar.group.rotation.y-=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-9*dt))
+      if(!reduceMotion.matches){
+        closeup=T.MathUtils.smoothstep(meal.elapsed,0,.72)*(1-T.MathUtils.smoothstep(meal.elapsed,1.68,2.4))
+        yaw+=meal.pan*closeup
+      }
+    }
+    const glance=meal?0:-Math.sin(yaw+avatar.group.rotation.y)*.72*(1-T.MathUtils.smoothstep(speed,.5,3.3))
     motion.look=walking?T.MathUtils.damp(motion.look,glance,7,dt):0
     avatar.update(dt,speed,motion,elevation,player)
+    if(meal){
+      eat(meal.item,Math.min(1,meal.elapsed/2.4))
+      if(meal.elapsed>=2.4)motion.meal=null
+    }
     if(motion.vehicle){
       const {front,rear}=motion.vehicle
       const heading=-avatar.group.rotation.y
@@ -245,9 +289,10 @@ async function main(){
     shadow.position.set(x,y+.014,z)
     shadow.rotation.x=-Math.PI/2+Math.atan2(elevation(x,z-.5)-elevation(x,z+.5),1)
     shadow.rotation.z=Math.atan2(elevation(x+.5,z)-elevation(x-.5,z),1)
-    const {pitch,distance}=input
+    const pitch=T.MathUtils.lerp(input.pitch,.08,closeup)
+    const distance=T.MathUtils.lerp(input.distance,1.85,closeup)
     const sin=Math.sin(yaw),cos=Math.cos(yaw)
-    const heightAtPlayer=y+(player.boating?1.07:1.68)+motion.air*.36
+    const heightAtPlayer=y+(player.boating?1.07:1.68-.29*closeup)+motion.air*.36
     focusY=walking?T.MathUtils.damp(focusY??heightAtPlayer,heightAtPlayer,11,dt):heightAtPlayer
     const target=focusY,rise=Math.tan(pitch)
     const extra=walking ? .75*T.MathUtils.smoothstep(speed,1.6,7.1) : 0
@@ -261,7 +306,7 @@ async function main(){
       }
     }
     // Pull in immediately at obstructions, ease back out and leave room in front of a turn.
-    arm=walking&&arm<clear?T.MathUtils.damp(arm,clear,8,dt):clear
+    arm=(walking||player.boating)&&arm<clear?T.MathUtils.damp(arm,clear,8,dt):clear
     const lateral=motion.vx*cos+motion.vz*sin
     lead=walking?T.MathUtils.damp(lead,lateral*.085,6,dt):0
     const offset=lead*Math.min(1,arm/4)

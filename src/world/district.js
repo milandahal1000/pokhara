@@ -128,6 +128,8 @@ export function districts({city,scene,player,sky,shore,textures,market,traffic,e
   const passable=(x,z,normal)=>open(x,z,normal)&&!walkerAt(scene,x,z,normal)&&
     !(shore.group.visible&&walkerAt(shore.group,x,z,normal))
   function occludes(x,y,z){
+    const {sign}=shore
+    if(shore.group.visible&&Math.abs(y-sign.y)<.85&&(x-sign.x)**2+(z-sign.z)**2<1.55**2)return true
     return city.blocked(x,z,.20,true)||market.occludes(x,y,z)||traffic.blocked(x,z,.16)||
       trunks.some(([a,base,b,h])=>y>=base&&y<base+h*.85&&(a-x)**2+(b-z)**2<(.2+h*.035)**2)
   }

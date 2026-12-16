@@ -71,6 +71,7 @@ function debris(group) {
   group.add(mesh)
 }
 
+const signX=dock.inner-1.15,signZ=dock.center-dock.halfWidth-2.4
 function boardingPier(group,{box,round,add},ring,stripe){
   const {inner,outer,center,halfWidth,bays}=dock
   const length=inner-outer,mid=(inner+outer)/2,width=2*halfWidth
@@ -112,7 +113,7 @@ function boardingPier(group,{box,round,add},ring,stripe){
   for(let i=0;i<4;i++)add(stripe,0xfff3d9,bays+span,.61,buoyZ,1.45,1.45,1,0,0,i*Math.PI/2)
 
   // Angle the sign toward the approach along the promenade.
-  const x=inner-1.15,z=center-halfWidth-2.4,yaw=.54
+  const x=signX,z=signZ,yaw=.54
   for(const s of [-1,1])box(teak,x+s*Math.cos(yaw)-.08*Math.sin(yaw),.62,z-s*Math.sin(yaw)-.08*Math.cos(yaw),.14,3.1,.14,yaw)
   box(teak,x,1.86,z,2.69,1.13,.136,yaw)
   box(0x5a3223,x,2.46,z,2.8,.09,.26,yaw)
@@ -572,7 +573,8 @@ export function lakeside({stone_pavers,stone_normal,stone_rough,noise},settings)
     const p=group.localToWorld(new T.Vector3(x,y,z))
     return [p.x,p.y,p.z,h]
   })
-  return {group,obstacles,trunks,animate(time,dt,player,wheels){
+  const sign=group.localToWorld(new T.Vector3(signX,1.86,signZ))
+  return {group,obstacles,trunks,sign,animate(time,dt,player,wheels){
     if(!group.visible)return
     group.worldToLocal(visitor.set(player.x,0,player.z))
     traffic(time,player.boating?visitor:null)

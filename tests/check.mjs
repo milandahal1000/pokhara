@@ -3,12 +3,13 @@ import './buildings.mjs'
 import './simulation.mjs'
 import './collisions.mjs'
 import './gait.mjs'
+import './dining.mjs'
 import './locomotion.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {indexCity,start,names,inside,waterLevel} from '../src/world/city.js'
 import {createTraffic} from '../src/simulation/traffic/traffic.js'
-import {boating} from '../src/simulation/transport/boating.js'
+import {boating,boatFare} from '../src/simulation/transport/boating.js'
 import {templeSites} from '../src/world/landmarks/temples.js'
 import {waterfalls} from '../src/world/landmarks/waterfalls.js'
 import {createMotion} from '../src/simulation/transport/rides.js'
@@ -73,9 +74,18 @@ for(const name of ['Prithvi Chowk','Hallan Chowk','Sarangkot','World Peace Pagod
   assert(wallet.around(x,z,150).length>=10,name+' has several nearby street pickups')
 }
 save.value='["Lakeside","Lakeside","invalid",1000]'
-assert.equal(createWallet(city,save).balance,50,'Unrecognized and repeated rewards have no value')
+const buyer=createWallet(city,save)
+assert.equal(buyer.balance,50,'Unrecognized and repeated rewards have no value')
+for(const price of [0,-25,NaN,1.5,51])assert(!buyer.spend(price))
+assert(buyer.spend(25)&&buyer.balance===25,'Spend from an old save')
+assert(!buyer.spend(50)&&buyer.balance===25,'No overdraft')
+assert(buyer.collect(nextSpot,3))
+const fares=createWallet(city,save)
+assert.equal(fares.balance,50,'Later pickups preserve earlier purchases')
+assert(!fares.nearby(firstSpot)&&!fares.nearby(nextSpot),'Spending never restores coins')
 save.value='invalid'
-assert.equal(createWallet(city,save).balance,0)
+const empty=createWallet(city,save)
+assert.equal(empty.balance,0)
 assert.equal(footSurface(city,start.x,start.z),'tile')
 assert.equal(footSurface(city,dockEntry.x,dockEntry.z),'wood')
 const ground={roads:[['primary','',[-40,0,40,0]],['track','',[-40,14,40,14]]],parks:[],buildings:[]}
@@ -277,9 +287,14 @@ assert(parked.distanceTo(passing.position)>0,'Cruising boat resumes')
 const player={...start},lake=boating(shore,avatar,city,player,motion)
 Object.assign(player,dockEntry,{yaw:start.yaw})
 const ferry=lake.nearest()
-assert(ferry&&lake.board())
+assert(ferry&&!lake.board(empty)&&ferry.hull.parent===shore,'Insufficient funds leave the boat moored')
+motion.meal={item:'tea'}
+assert(!motion.jump()&&!lake.board(fares)&&fares.balance===50,'Finish eating before jumping or boarding')
+motion.meal=null
+assert(lake.board(fares))
+assert.equal(fares.balance,50-boatFare)
 motion.setMode('boat')
-assert(!motion.jump()&&!lake.board())
+assert(!motion.jump()&&!lake.board(wallet)&&wallet.balance===75,'Never charge twice for boarding')
 avatar.group.rotation.y=-player.yaw
 animate(63)
 assert.equal(ropes.drawRange.count,tied*11/12,'The boarded hull is untied')
@@ -325,5 +340,5 @@ assert(ferry.hull.parent===shore&&ferry.hull.position.equals(ferry.position))
 animate(64)
 assert.equal(ropes.drawRange.count,tied,'Docking restores the mooring line')
 player.x=-1448;player.z=-639
-assert(!lake.board(),'No boarding from open water')
-console.log('Graphics, weather, block loading, search, travel, temples, waterfalls, buildings, terrain, collisions, rowing, gliders, crossings, traffic, jumping and riding passed.')
+assert(!lake.board(wallet)&&wallet.balance===75,'No boarding or charge from open water')
+console.log('Graphics, weather, block loading, search, travel, temples, waterfalls, buildings, terrain, collisions, wallet, fares, rowing, gliders, crossings, traffic, jumping and riding passed.')

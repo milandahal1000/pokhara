@@ -14,7 +14,7 @@ export function message(text) {
   timer=setTimeout(()=>note.hidden=true,2100)
 }
 
-export function controls(player,motion,cycle,board,sound) {
+export function controls(player,motion,cycle,board,buyFood,sound) {
   const speaker=$('#sound')
   function volume(){
     speaker.title=sound.muted?'Unmute sound':'Mute sound'
@@ -25,6 +25,7 @@ export function controls(player,motion,cycle,board,sound) {
   volume()
   speaker.onclick=()=>{sound.toggle();volume();view.focus()}
   $('#board').onclick=()=>{board();view.focus()}
+  $('#food').onclick=()=>{buyFood();view.focus()}
   const jump=$('#jump')
   $('#ride').onclick=()=>{cycle();view.focus()}
   jump.onpointerdown=e=>{
@@ -85,6 +86,10 @@ export function controls(player,motion,cycle,board,sound) {
     if(e.code==='Escape'&&locked())document.exitPointerLock()
     if(e.code==='KeyB'){
       if(!e.repeat)board()
+      return
+    }
+    if(e.code==='KeyR'){
+      if(!e.repeat)buyFood()
       return
     }
     if(e.code==='KeyV'){

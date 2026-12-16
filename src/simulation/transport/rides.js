@@ -109,6 +109,7 @@ export function createMotion(parent) {
     },
     setMode(mode){
       this.mode=mode
+      this.meal=null
       this.recoil=null
       this.stopWalking()
       this.vertical=this.skid=this.crank=this.air=this.land=this.impact=0
@@ -118,7 +119,7 @@ export function createMotion(parent) {
       this.vehicle=mode==='bike'?bike:mode==='scooter'?scooter:null
     },
     jump(){
-      if(this.mode!=='walk')return false
+      if(this.mode!=='walk'||this.meal)return false
       if(this.jumping){
         if(this.vertical<0&&this.air<.30)this.queuedJump=true
         return false
