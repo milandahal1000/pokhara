@@ -198,5 +198,8 @@ export function createSound(scene,city,settings={}){
     if(mode==='bike')mix('pedals',.43*unit(v/2),0,.63+.087*v)
     else mix('pedals',.16*cycle,cyclePan,1)
   }
-  return {update,toggle,get muted(){return muted}}
+  function collect(){
+    if(ctx&&!muted)voice('bell',false,.25,0,3.5)
+  }
+  return {update,toggle,collect,get muted(){return muted}}
 }

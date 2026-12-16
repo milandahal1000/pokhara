@@ -102,6 +102,7 @@ export function createMotion(parent) {
     mode:'walk',air:0,land:0,speed:0,skid:0,crank:0,impact:0,
     setMode(mode){
       this.mode=mode
+      this.recoil=null
       vertical=this.speed=this.skid=this.crank=this.air=this.land=this.impact=0
       bike.frame.visible=mode==='bike'
       if(bike.frame.visible)bike.spin(0,0)

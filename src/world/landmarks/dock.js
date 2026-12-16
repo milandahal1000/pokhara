@@ -7,6 +7,12 @@ const mid=(dock.bays+dock.outer)/2
 export const dockStop=['Lakeside Boat Dock',start.x+c*mid-s*dock.center,start.z+s*mid+c*dock.center,
   'landmark','Phewa Lake boating platform|Boat Dock|Fewa boating']
 
+// The paved promenade covers a thin strip of mapped water at its south end.
+export function onPaving(x,z){
+  const a=x-start.x,b=z-start.z
+  return Math.abs(c*a+s*b-1)<=5.25&&Math.abs(c*b-s*a+4)<=56.5
+}
+
 export function onDock(x,z,normal){
   const a=x-start.x,b=z-start.z
   const u=c*a+s*b,v=c*b-s*a

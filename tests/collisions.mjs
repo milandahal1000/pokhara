@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {Group} from '../vendor/three.module.min.js'
 import {indexCity} from '../src/world/city.js'
+import {hitsProp} from '../src/world/district.js'
 import {createMotion} from '../src/simulation/transport/rides.js'
 import {landBody} from '../src/simulation/transport/collisions.js'
 import {pedestrians} from '../src/simulation/pedestrians/walkers.js'
@@ -28,6 +29,9 @@ for(const mode of ['walk','bike','scooter']){
   assert(front.x<=-.3&&front.x>-.305,'Stop at a thin wall without tunneling')
   assert(motion.impact>0)
   if(motion.vehicle)assert.equal(motion.speed,0)
+  const contactX=player.x
+  for(let i=0;i<10;i++)body.rebound(1/60)
+  assert(player.x<contactX-.20&&!motion.recoil,'A hard, direct impact pushes the player away briefly')
   assert(body.move(-.15,0,.1)>0,'Back away after contact')
 }
 motion.setMode('bike')
@@ -53,3 +57,12 @@ for(let i=0;i<140;i++){
   assert(Math.hypot(p.x,p.z-wheel.z)>=.6&&Math.hypot(p.x,p.z)>=.6,'Walkers avoid the rider and both wheels')
 }
 assert(scene.children[0].position.z< -2,'Walker passes after making room')
+
+const rail=[0,0,.23,8,.6,.8],contact={}
+for(const t of [-7.5,0,7.5]){
+  assert(hitsProp(.6*t-.4,.8*t+.3,rail,contact))
+  assert(Math.abs(contact.x+.8)<1e-8&&Math.abs(contact.z-.6)<1e-8,'Railing normal stays constant between posts')
+}
+const planter=[0,0,1.08,2.36,0,1]
+assert(hitsProp(1.24,2.53,planter),'A planter corner has solid clearance')
+assert(!hitsProp(1.32,2.6,planter),'A walker can round the same corner')

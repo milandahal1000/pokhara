@@ -10,6 +10,7 @@ import {boating} from '../src/simulation/transport/boating.js'
 import {templeSites} from '../src/world/landmarks/temples.js'
 import {waterfalls} from '../src/world/landmarks/waterfalls.js'
 import {createMotion} from '../src/simulation/transport/rides.js'
+import {createWallet} from '../src/simulation/money.js'
 import {footSurface} from '../src/simulation/audio/footsteps.js'
 import {pedestrians} from '../src/simulation/pedestrians/walkers.js'
 import {createAvatar} from '../src/simulation/character/avatar.js'
@@ -34,6 +35,22 @@ assert(pier.outer<pier.bays&&pier.bays<pier.inner)
 assert(onDock(dockEntry.x,dockEntry.z))
 assert(onDock(dockEnd.x,dockEnd.z))
 assert(!onDock(start.x,start.z))
+const save={getItem(){return this.value},setItem(key,value){this.value=value}}
+const wallet=createWallet(city,save)
+assert.equal(wallet.places.length,32)
+assert.equal(wallet.balance,0)
+assert(!wallet.nearby(start),'Starting the game does not award money')
+for(const [,x,z] of wallet.places)assert(onDock(x,z)||!city.blocked(x,z,.3),'Each coin is on playable land')
+const coin=wallet.nearby({x:start.x+8*Math.sin(start.yaw),z:start.z-8*Math.cos(start.yaw)})
+assert(coin&&wallet.collect(coin)&&wallet.balance===50,'Walk straight ahead to collect the first coin')
+assert(!wallet.collect(coin),'Each location pays only once')
+assert(!wallet.nearby({...dockEntry,boating:true}),'Rowing past the dock leaves the coin on land')
+assert(wallet.collect(wallet.places[0]),'Map collection works away from the location')
+assert.equal(createWallet(city,save).balance,150)
+save.value='["Lakeside","Lakeside","invalid",1000]'
+assert.equal(createWallet(city,save).balance,50,'Unrecognized and repeated rewards have no value')
+save.value='invalid'
+assert.equal(createWallet(city,save).balance,0)
 assert.equal(footSurface(city,start.x,start.z),'tile')
 assert.equal(footSurface(city,dockEntry.x,dockEntry.z),'wood')
 const ground={roads:[['primary','',[-40,0,40,0]],['track','',[-40,14,40,14]]],parks:[],buildings:[]}

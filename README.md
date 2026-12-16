@@ -76,17 +76,29 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 | Cycle through bicycle, electric scooter and walking | V or Ride | Bike or scooter icon |
 | Accelerate, reverse and steer | W or S, A or D | Left joystick |
 | Brake while riding | Hold Space | Hold the brake button |
-| Look around | Drag the scene or turn with Q and E | Drag the scene |
+| Look around | Click the scene, then move the mouse, or turn with Q and E | Drag the scene |
+| Release the cursor | Esc, or open settings, map or character editor | Touch controls stay available |
+| Find and collect money | M → Money, or select the wallet | Tap the wallet or walk through a coin |
 | Zoom | Mouse wheel | Pinch |
 | Customize | C or Character | Person icon |
 | Travel | M or the minimap | Map icon or minimap |
 | Fullscreen | F or the corners icon | Corners icon when supported |
 
+Click the 3D view to hide the pointer and look freely. Press **G**, **M** or **C** to open a menu with a visible pointer. Closing the menu restores mouse look if it was active. If the browser requires a new click, click the scene again. You can still drag to look if pointer capture is unavailable.
+
 The character editor saves changes in local browser storage when available. Drag the preview to rotate the character and use Reset to restore the original appearance.
+
+## Collecting money
+
+Gold coins at 32 locations award 50, 100 or 200 in-game rupees each. From the starting point, walk straight ahead for about 8 metres to pick up the first coin. Walk or ride through a coin to add it to the wallet in the upper right.
+
+To collect directly from the map, press **M → Money** or select the wallet. Choose a gold **Rs** pin or search by location, then select **Collect**. Zoom in to separate nearby pins. This keeps you in your current location. Each coin can be collected once, shared between the map and the 3D world.
+
+The browser saves your progress locally when storage is available. The offline file and the local server have separate saves. Changing browsers, server ports or file paths can start a fresh wallet.
 
 ## Collisions
 
-Approach a wall diagonally to slide along it. A direct hit stops you. Bicycles and scooters check both wheels as you steer, lose speed on contact and can skid sideways. If a wheel catches in a tight space, reverse with **S** or switch to walking with **V**. Pedestrians step aside or wait, and drivers brake for walkers, riders and other traffic.
+Approach a wall diagonally to slide along it. A direct hit stops you and a hard impact pushes you back briefly. Try holding **Shift + A** at the starting point to run into the Lakeside railing. The opening near the boating sign leads onto the dock. Bicycles and scooters check both wheels as you steer, lose speed on contact and can skid sideways. If a wheel catches in a tight space, reverse with **S** or switch to walking with **V**. Pedestrians step aside or wait, and drivers brake for walkers, riders and other traffic.
 
 The rowboat's bow, sides and stern can hit the dock, other boats, the shore and islands. A glancing hit lets you drift along the edge. A hard hit can push the boat back. Hold **Space** to brake before a tight turn.
 

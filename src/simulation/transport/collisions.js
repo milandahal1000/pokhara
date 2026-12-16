@@ -32,6 +32,21 @@ export function landBody(player,group,motion,open){
       group.rotation.y=-next
     }
   }
+  function rebound(dt){
+    const kick=motion.recoil
+    if(!kick)return false
+    // Dissipate the normal impulse over 160 ms without turning the rider around.
+    const left=Math.max(0,kick.time-dt)
+    const distance=kick.speed*(kick.time**2-left**2)/.32
+    const x=player.x+kick.x*distance,z=player.z+kick.z*distance
+    if(fits(x,z,-group.rotation.y)){
+      player.x=x
+      player.z=z
+      kick.time=left
+    }else kick.time=0
+    if(!kick.time)motion.recoil=null
+    return true
+  }
   function move(dx,dz,dt){
     const yaw=-group.rotation.y
     const s=Math.sin(yaw),c=Math.cos(yaw)
@@ -77,7 +92,11 @@ export function landBody(player,group,motion,open){
         motion.skid-=impulse*right
         if(Math.abs(motion.speed)<.08)motion.speed=0
       }
-      if(impact>2)motion.impact=Math.max(motion.impact,Math.min(1,impact/9))
+      if(impact>4&&motion.impact<.08&&Math.abs(dot)>.90*distance){
+        const sign=-Math.sign(dot)
+        motion.recoil={x:normal.x*sign,z:normal.z*sign,speed:Math.min(3,impact*.3),time:.16}
+      }
+      if(impact>2)motion.impact=Math.max(motion.impact,Math.min(1,impact/8))
       dx=(dx-dot*normal.x)*(1-lo)
       dz=(dz-dot*normal.z)*(1-lo)
     }
@@ -85,5 +104,5 @@ export function landBody(player,group,motion,open){
     if(!motion.vehicle)motion.speed=speed
     return speed
   }
-  return {fits,steer,move,wheelCenters}
+  return {fits,steer,move,rebound,wheelCenters}
 }

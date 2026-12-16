@@ -23,6 +23,8 @@ import {templeSites} from './src/world/landmarks/temples.js'
 import {waterfalls} from './src/world/landmarks/waterfalls.js'
 import {cinema} from './src/interface/cinema.js'
 import {createSound} from './src/simulation/audio/sound.js'
+import {createWallet} from './src/simulation/money.js'
+import {createCoins} from './src/world/money.js'
 import {wardrobe} from './src/interface/customization/wardrobe.js'
 
 const $=q=>document.querySelector(q)
@@ -171,7 +173,9 @@ async function main(){
   const input=controls(player,motion,cycle,board,sound)
   const {keys,stick}=input
   travel(start)
-  const hud=setupMap(city,player,travel,grid)
+  const wallet=createWallet(city)
+  const coins=createCoins(scene,wallet.places,elevation)
+  const hud=setupMap(city,player,travel,grid,wallet,sound)
   const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
   function move(dt){
     const boost=pressed('ShiftLeft','ShiftRight')||input.sprint
@@ -181,6 +185,7 @@ async function main(){
     const {x,z}=player
     player.yaw+=dt*1.85*(pressed('KeyE')-pressed('KeyQ'))
     if(player.boating)return boats.row(dt,f,side,boost,pressed('Space','Brake'))
+    if(body.rebound(dt))return 0
     let speed=boost?7:2.8
     if(vehicle){
       motion.accelerate(dt,f,boost,pressed('Space','Brake'))
@@ -266,6 +271,7 @@ async function main(){
     sound.update(dt,player,motion,speed,nearestFall)
     sky.update(renderer,camera,time,player.boating?avatar.group:null,motion.speed)
     hud()
+    coins(time,player)
     render(scene)
   }
   frame(0)

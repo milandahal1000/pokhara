@@ -410,11 +410,13 @@ export function lakeBank(district,outline,grass,shrubs,elevation) {
 export function lakeside({stone_pavers,stone_normal,stone_rough,noise},settings) {
   const group=new T.Group()
   const trees=[],shrubs=[],grass=[],obstacles=[]
-  const angle=start.yaw
+  const angle=start.yaw,c=Math.cos(angle),s=Math.sin(angle)
   group.position.set(start.x,0,start.z)
   group.rotation.y=-angle
-  function block(x,z,r) {
-    obstacles.push([start.x+Math.cos(angle)*x-Math.sin(angle)*z,start.z+Math.cos(angle)*z+Math.sin(angle)*x,r])
+  function block(x,z,r,halfLength) {
+    const prop=[start.x+c*x-s*z,start.z+c*z+s*x,r]
+    if(halfLength)prop.push(halfLength,-s,c)
+    obstacles.push(prop)
   }
   const parts=batch(group)
   const {box,round}=parts
@@ -462,6 +464,7 @@ export function lakeside({stone_pavers,stone_normal,stone_rough,noise},settings)
   const from=dock.center-dock.halfWidth,to=dock.center+dock.halfWidth
   for(const [a,b] of [[-60.5,from],[to,52.5]]){
     const z=(a+b)/2
+    block(-4.23,z,.23,(b-a)/2)
     box(0xb5a690,-4.25,-.26,z,.36,.74,b-a)
     box(0xd6c8ae,-4.25,.126,z,.42,.08,b-a)
     for(let i=0;i<3;i++)round(iron,-4.22,.35+i*.317,z,i===2?.053:.025,b-a,i===2?.053:.025,0,Math.PI/2)
@@ -473,9 +476,7 @@ export function lakeside({stone_pavers,stone_normal,stone_rough,noise},settings)
     box(iron,-4.22,1.02,z,.124,.09,.124)
     box(iron,-4.22,.20,z,.155,.17,.155)
     if(i%7===0)lamp(parts,-4.17,z)
-    block(-4.23,z,.32)
     if(i<56&&z!==from){
-      block(-4.23,z+1,.32)
       box(0x978c78,-4.22,.147,z+1,.46,.098,1.988)
       for(const j of [.49,1.51]){
         box(iron,-4.22,.619,z+j,.025,.627,.032)
@@ -503,7 +504,7 @@ export function lakeside({stone_pavers,stone_normal,stone_rough,noise},settings)
   for(let i=0;i<12;i++){
     const z=-55+i*9.6
     trees.push([4.9,.12,z,8+Math.sin(i*3.7)*1.65])
-    block(4.9,z,.51)
+    block(4.9,z,1.08,2.36)
     box(0x745648,4.9,.165,z,2,.33,4.6)
     for(let j=0;j<7;j++)box(0x947260,3.89,.19,z-1.956+j*.652,.086,.282,.638)
     box(0xceb794,4.9,.345,z,2.16,.105,4.72)
@@ -513,10 +514,9 @@ export function lakeside({stone_pavers,stone_normal,stone_rough,noise},settings)
       shrubs.push([4.55,.4,z+j*.87,.85+.18*Math.cos(i+j)])
       grass.push([4.14,.4,z+j*.81,.55])
       for(let k=0;k<3;k++)grass.push([6.6+.7*k,0,z+j*1.9,.33+Math.sin(i*6+k)*.14])
-      block(4.63,z+j*.89,.81)
     }
     bench(parts,4.52,z+4.8)
-    for(let k=-1;k<=1;k++)block(4.52,z+4.8+k*.73,.44)
+    block(4.56,z+4.8,.30,1.02)
     if(i%2===0) {
       round(0x3c5552,4.48,.43,z+6.55,.32,.86,.32)
       round(iron,4.48,.87,z+6.55,.35,.1,.35)

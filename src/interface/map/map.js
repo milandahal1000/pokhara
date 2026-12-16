@@ -3,6 +3,7 @@ import {trace} from '../../world/terrain/landscape.js'
 import {roadWidths,pathWidth} from '../../world/roads/street.js'
 import {start,names,onPath} from '../../world/city.js'
 import {directory,coordinates,approach} from './places.js'
+import {message} from '../controls.js'
 
 const $=q=>document.querySelector(q)
 const TAU=2*Math.PI
@@ -158,7 +159,7 @@ const colors={water:'#14678b',park:'#227346',temple:'#a2492c',hospital:'#ae373d'
   shop:'#00655f','food cart':'#a23c17',
   restaurant:'#b45420',cafe:'#a45329',museum:'#765199',airport:'#396e9b',attraction:'#31784b',viewpoint:'#287046'}
 
-export function setupMap(city,player,travel,grid) {
+export function setupMap(city,player,travel,grid,wallet,sound) {
   const {data}=city
   const raster=paintMap(city,grid)
   const mini=$('#mini canvas').getContext('2d')
@@ -166,7 +167,15 @@ export function setupMap(city,player,travel,grid) {
   const dialog=$('#map'),hint=$('#mapHint')
   const query=$('#query'),results=$('#results'),card=$('#selection')
   const {places,landmarks,search}=directory(data)
-  const filters=$('#filters'),types=['','shop','food cart']
+  const filters=$('#filters'),types=['','shop','food cart','money']
+  const money=wallet.places
+  const rupees=n=>'Rs '+n.toLocaleString('en-US')
+  function balance(){
+    const amount=rupees(wallet.balance)
+    $('#wallet output').textContent=amount
+    $('#wallet').setAttribute('aria-label','Wallet, '+amount+'. Find money on the map')
+  }
+  balance()
   const shops=places.filter(p=>p[3]==='shop')
   const carts=places.filter(p=>p[3]==='food cart')
   const placeholder=query.placeholder
@@ -179,6 +188,14 @@ export function setupMap(city,player,travel,grid) {
   const [west,north,east,south]=data.bounds
   let x,z,scale,home,press,selected,house,goal
   let lastX,lastZ,lastYaw
+  function collect(place){
+    const added=wallet.collect(place)
+    balance()
+    lastX=undefined
+    if(!added)return 'Already collected'
+    sound.collect()
+    return '+'+rupees(place[4])+' · Wallet '+rupees(wallet.balance)
+  }
   const labels=[]
   const px=(a,b)=>[atlas.width/2+(a-x)*scale,atlas.height/2+(b-z)*scale]
   const world=(a,b)=>[x+(a*2-atlas.width/2)/scale,z+(b*2-atlas.height/2)/scale]
@@ -186,6 +203,19 @@ export function setupMap(city,player,travel,grid) {
     c.beginPath();c.arc(u,v,r,0,TAU)
     c.fillStyle=color;c.fill()
     c.lineWidth=3;c.strokeStyle='white';c.stroke()
+  }
+  function moneyPins(){
+    ctx.font='bold 24px Arial'
+    for(const place of money){
+      const [u,v]=px(place[1],place[2])
+      if(u<25||u>atlas.width-25||v<25||v>atlas.height-25||
+        labels.some(p=>Math.abs(u-p.u)<p.w+22&&Math.abs(v-p.v)<p.h+22))continue
+      dot(ctx,u,v,23,'#75471a')
+      ctx.beginPath();ctx.arc(u,v,19,0,TAU)
+      ctx.fillStyle='#ffd568';ctx.fill()
+      ctx.fillStyle='#573210';ctx.fillText('Rs',u,v+1)
+      labels.push({u,v,w:27,h:27,place,market:true})
+    }
   }
   // Keep tappable shop names clear of controls and other pins. A crowded
   // location still gets a selectable dot when there is room for one.
@@ -284,7 +314,8 @@ export function setupMap(city,player,travel,grid) {
       if(!el.hidden)labels.push({u:el===card?atlas.width*.5:2*el.offsetLeft+el.offsetWidth,
         v:2*el.offsetTop+el.offsetHeight,w:el.offsetWidth,h:el.offsetHeight})
     }
-    if(filter==='food cart')arrow(ctx,pu,pv,player.yaw,1.85)
+    const underPins=filter==='food cart'||filter==='money'
+    if(underPins)arrow(ctx,pu,pv,player.yaw,1.85)
     else labels.push({u:pu,v:pv,w:26,h:26})
     if(selected){
       const [u,v]=px(selected[1],selected[2])
@@ -299,7 +330,8 @@ export function setupMap(city,player,travel,grid) {
         ctx.restore()
       }
     }
-    if(filter)marketPins()
+    if(filter==='money')moneyPins()
+    else if(filter)marketPins()
     for(const point of landmarks)label(point)
     if(roads)roadNames(roads)
     if(!filter)for(const p of pins){
@@ -307,7 +339,7 @@ export function setupMap(city,player,travel,grid) {
       if(scale<.9 && !priority.has(p[3]) && p[3]!=='locality')continue
       if(Math.abs(x-p[1])*scale<atlas.width/2 && Math.abs(z-p[2])*scale<atlas.height/2)label(p)
     }
-    if(filter!=='food cart')arrow(ctx,pu,pv,player.yaw,1.85)
+    if(!underPins)arrow(ctx,pu,pv,player.yaw,1.85)
     if(selected){
       const [u,v]=px(selected[1],selected[2])
       dot(ctx,u,v,17,'#da482b')
@@ -329,16 +361,25 @@ export function setupMap(city,player,travel,grid) {
     x=(Math.min(...a)+Math.max(...a))*.5
     z=(Math.min(...b)+Math.max(...b))*.5+(bottom-top)/(2*scale)
   }
+  function fitMoney(){
+    if(!money.length)return
+    const a=money.map(p=>p[1]),b=money.map(p=>p[2])
+    const width=Math.max(...a)-Math.min(...a),height=Math.max(...b)-Math.min(...b)
+    x=Math.min(...a)+width/2
+    scale=clamp(Math.min((atlas.width-150)/(width||1),(atlas.height-210)/(height||1)),home,12)
+    z=Math.min(...b)+height/2-32/scale
+  }
   function setFilter(type){
     filter=type
     fittingCarts=filter==='food cart' && carts.length>0
     types.forEach((t,i)=>filters.children[i].setAttribute('aria-pressed',String(t===type)))
-    query.placeholder=filter==='food cart'?'Search street food':filter?'Search shops':placeholder
+    query.placeholder=filter==='money'?'Find money by location':filter==='food cart'?'Search street food':filter?'Search shops':placeholder
     reset()
   }
   types.forEach((type,i)=>filters.children[i].onclick=()=>{
     setFilter(type)
-    if(fittingCarts)fitCarts()
+    if(filter==='money')fitMoney()
+    else if(fittingCarts)fitCarts()
     else if(filter==='shop' && shops.length){
       const dist=([,a,b])=>(a-x)**2+(b-z)**2
       const nearest=shops.reduce((a,b)=>dist(a)<dist(b)?a:b)
@@ -352,15 +393,22 @@ export function setupMap(city,player,travel,grid) {
     query.value=''
     card.hidden=true
     selected=house=null
+    $('#visit').textContent='Visit'
+    if(filter==='money'){
+      hint.textContent=money.length?'Select a gold pin to collect · '+money.length+' left · Wallet '+rupees(wallet.balance):
+        'All coins collected · Wallet '+rupees(wallet.balance)
+      return
+    }
     hint.textContent=filter==='shop'?'Select a shop or zoom in for more names':
       filter==='food cart'?'Select a street food cart on Lakeside':'Select a place, street or building'
   }
-  function open(){
+  function open(type=''){
     dialog.showModal()
-    setFilter('')
+    setFilter(type)
     x=player.x;z=player.z
     scale=atlas.clientWidth<600?1.2:.8
     size()
+    if(type==='money'){fitMoney();draw()}
     if(innerWidth>660)query.focus()
     else dialog.querySelector('.close').focus()
   }
@@ -369,6 +417,17 @@ export function setupMap(city,player,travel,grid) {
     reset()
     query.blur()
     const [,a,b,type,aliases='']=place
+    if(type==='money'){
+      selected=place
+      x=a;z=b;scale=Math.max(1.5,scale)
+      $('#chosen').textContent=place[0]
+      $('#details').textContent=distance(Math.hypot(a-player.x,b-player.z))+' from you'
+      $('#coords').textContent=coordinates(a,b)
+      $('#visit').textContent='Collect '+rupees(place[4])
+      card.hidden=false
+      draw()
+      return
+    }
     house=building||city.buildingAt(a,b)
     const info=house && city.buildingInfo(house)
     const name=place[0]||info.label
@@ -402,11 +461,20 @@ export function setupMap(city,player,travel,grid) {
     }
     hint.textContent='No clear approach found. Select a nearby path.'
   }
-  $('#visit').onclick=()=>go(selected)
+  $('#visit').onclick=()=>{
+    if(selected[3]!=='money')return go(selected)
+    const note=collect(selected)
+    reset()
+    if(money.length)hint.textContent=note+' · '+money.length+' left'
+    fitMoney()
+    draw()
+  }
   $('#dismiss').onclick=()=>{reset();draw()}
   const matches=[]
   function showResults(){
-    const list=search(query.value,player).filter(({place})=>!filter||place[3]===filter)
+    const list=filter==='money'?money.filter(p=>p[0].toLowerCase().includes(query.value.trim().toLowerCase()))
+      .map(place=>({place,distance:Math.hypot(place[1]-player.x,place[2]-player.z)})).sort((a,b)=>a.distance-b.distance):
+      search(query.value,player).filter(({place})=>!filter||place[3]===filter)
     results.replaceChildren()
     results.hidden=!query.value.trim()
     matches.length=0
@@ -424,7 +492,7 @@ export function setupMap(city,player,travel,grid) {
         const detail=document.createElement('small'),away=document.createElement('em')
         const icon=document.querySelector('.location svg').cloneNode(true)
         label.textContent=name
-        detail.textContent=category(type)+(aliases?' · '+aliases.split('|')[0]:'')
+        detail.textContent=type==='money'?rupees(aliases):category(type)+(aliases?' · '+aliases.split('|')[0]:'')
         label.append(detail)
         away.textContent=distance(d)
         button.append(icon,label,away)
@@ -493,7 +561,10 @@ export function setupMap(city,player,travel,grid) {
       const label=labels.find(p=>p.place&&Math.abs(p.u-e.offsetX*2)<p.w&&
         Math.abs(p.v-e.offsetY*2+(p.market?0:11))<p.h+(p.market?4:16))
       const building=scale>=2 && city.buildingAt(a,b)
-      if(label?.market)choose(label.place)
+      if(filter==='money'){
+        if(label?.place?.[3]==='money')choose(label.place)
+        else if(selected){reset();fitMoney();draw()}
+      }else if(label?.market)choose(label.place)
       else if(building){
         choose(['',a,b,'building'],building)
       }else if(label)choose(label.place)
@@ -519,7 +590,8 @@ export function setupMap(city,player,travel,grid) {
     btn.onclick=()=>go(point,true)
     $('#trips').append(btn)
   }
-  $('#mini').onclick=$('#mapButton').onclick=open
+  $('#mini').onclick=$('#mapButton').onclick=()=>open()
+  $('#wallet').onclick=()=>open('money')
   const districts=[...landmarks.filter(p=>p!==dockStop&&p[0]!=='Phewa Lake'),...localities]
   return ()=>{
     if(lastX===player.x&&lastZ===player.z&&lastYaw===player.yaw)return
@@ -529,6 +601,8 @@ export function setupMap(city,player,travel,grid) {
     const dist=([,a,b])=>(player.x-a)**2+(player.z-b)**2
     const roads=raster(mini,player.x,player.z,.68)
     if(moved){
+      const pickup=wallet.nearby(player)
+      if(pickup)message(collect(pickup))
       const closest=districts.reduce((a,b)=>dist(a)<dist(b)?a:b)
       const here=onDock(player.x,player.z)?dockStop:goal&&goal[0]!==dockStop[0]&&dist(goal)<120**2?goal:closest
       $('#district').textContent=player.boating?'Phewa Lake':dist(here)<1400**2?here[0]:'Pokhara'
@@ -540,6 +614,10 @@ export function setupMap(city,player,travel,grid) {
       const x=190+(point[1]-player.x)*.68,y=190+(point[2]-player.z)*.68
       if(Math.hypot(x-190,y-190)<40)continue
       dot(mini,x,y,9,'#234960')
+    }
+    for(const [,a,b] of money){
+      const dx=(a-player.x)*.68,dz=(b-player.z)*.68
+      if(Math.hypot(dx,dz)>42)dot(mini,190+dx,190+dz,12,'#f2a30b')
     }
     if(Math.abs(player.x-start.x)<130 && Math.abs(player.z-start.z)<310){
       mini.fillStyle='#185672'

@@ -359,8 +359,8 @@ export function createAvatar(compact=false) {
       chest.rotation.y += (motion?.look||0)*.27
     }
     if(motion?.impact){
-      chest.rotation.x-=.24*motion.impact
-      hips.position.y-=5*motion.impact
+      chest.rotation.x-=.32*motion.impact
+      hips.position.y-=8*motion.impact
     }
     chest.scale.y = 1 + 0.004*breath
     head.rotation.x = -0.86*chest.rotation.x + 0.025*cos(time*1.6)

@@ -1,13 +1,10 @@
-import {inside,onPath,start} from '../../world/city.js'
-import {onDock} from '../../world/landmarks/dock.js'
+import {inside,onPath} from '../../world/city.js'
+import {onDock,onPaving} from '../../world/landmarks/dock.js'
 import {pathWidth,roadWidths} from '../../world/roads/street.js'
-
-const c=Math.cos(start.yaw),s=Math.sin(start.yaw)
 
 export function footSurface(city,x,z){
   if(onDock(x,z))return 'wood'
-  const a=x-start.x,b=z-start.z
-  if(Math.abs(c*a+s*b-1)<=5.25&&Math.abs(c*b-s*a+4)<=56.5)return 'tile'
+  if(onPaving(x,z))return 'tile'
 
   const {roads,parks,buildings}=city.nearby(x,z,19)
   let sidewalk=false

@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.module.min.js'
 import {start,inside,onPath} from './city.js'
-import {onDock} from './landmarks/dock.js'
+import {onDock,onPaving} from './landmarks/dock.js'
 import {lakeBank} from './landmarks/lakeside.js'
 import {addLandmarkDetails} from './landmarks/details.js'
 import {addStreets,pathWidth} from './roads/street.js'
@@ -19,6 +19,16 @@ function touches(x,z,a,b,r,normal){
     normal.z=dz/length
   }
   return true
+}
+
+// Long props need a continuous face for sliding. Test the nearest point on the footprint.
+export function hitsProp(x,z,[a,b,r,halfLength,dx,dz],normal){
+  if(!halfLength)return touches(x,z,a,b,r,normal)
+  const u=x-a,v=z-b
+  if(Math.max(Math.abs(u),Math.abs(v))>halfLength+r+.30)return false
+  const along=T.MathUtils.clamp(u*dx+v*dz,-halfLength,halfLength)
+  const across=T.MathUtils.clamp(v*dx-u*dz,-r,r)
+  return touches(x,z,a+dx*along-dz*across,b+dz*along+dx*across,0,normal)
 }
 
 // Test last frame's world positions so the rotated Lakeside group shares street coordinates.
@@ -40,7 +50,7 @@ export function districts({city,scene,player,sky,shore,textures,market,traffic,e
   const lakeEdges=[data.water[0],data.islands[0],data.water.find(p=>inside(13227.4,3586.5,p))].filter(Boolean)
   let district,obstacles=[],trunks=[]
   function nearProp(x,z,normal){
-    return obstacles.some(([a,b,r])=>touches(x,z,a,b,r,normal))
+    return obstacles.some(prop=>hitsProp(x,z,prop,normal))
   }
   function rebuild(reset=false){
     const {x,z}=player
@@ -107,7 +117,13 @@ export function districts({city,scene,player,sky,shore,textures,market,traffic,e
     traffic.place(local.roads,player,obstacles)
     scene.add(district)
   }
-  const blocked=(x,z,normal)=>nearProp(x,z,normal)||(city.blocked(x,z,.30,false,normal)&&!onDock(x,z,normal))
+  function blocked(x,z,normal){
+    if(nearProp(x,z,normal))return true
+    if(onDock(x,z))return false
+    if(!city.blocked(x,z,.30,onPaving(x,z),normal))return false
+    if(normal)onDock(x,z,normal)
+    return true
+  }
   const open=(x,z,normal)=>!blocked(x,z,normal)&&!traffic.blocked(x,z,.35,normal)
   const passable=(x,z,normal)=>open(x,z,normal)&&!walkerAt(scene,x,z,normal)&&
     !(shore.group.visible&&walkerAt(shore.group,x,z,normal))

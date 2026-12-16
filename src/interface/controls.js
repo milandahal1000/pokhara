@@ -41,11 +41,27 @@ export function controls(player,motion,cycle,board,sound) {
     stick.x=stick.y=0
     $('#stick div').style.transform=''
   }
+  const pointers=new Map()
+  const locked=()=>document.pointerLockElement===view
+  const playing=()=>document.hasFocus()&&!$('dialog[open]')&&$('#arrival').hidden
+  let resumeLook=false
+  async function capture(){
+    if(!view.requestPointerLock||!playing())return
+    // A browser can reject a new lock immediately after Esc. Dragging still works.
+    try{await view.requestPointerLock()}catch{}
+  }
+  document.addEventListener('pointerlockchange',()=>{
+    pointers.clear()
+    $('#lookHint').textContent=locked()?'Esc for cursor':'Click to look'
+    if(locked()&&!playing())document.exitPointerLock()
+  })
   function clear(){
     keys.clear()
+    pointers.clear()
     releaseStick()
+    if(locked())document.exitPointerLock()
   }
-  window.onblur=clear
+  window.onblur=()=>{resumeLook=false;clear()}
   window.onkeydown=e=>{
     const dialog=$('dialog[open]')
     if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches?.('input[type=search]'))return
@@ -65,6 +81,7 @@ export function controls(player,motion,cycle,board,sound) {
       return
     }
     if(dialog)return
+    if(e.code==='Escape'&&locked())document.exitPointerLock()
     if(e.code==='KeyB'){
       if(!e.repeat)board()
       return
@@ -85,8 +102,16 @@ export function controls(player,motion,cycle,board,sound) {
   window.onkeyup=e=>keys.delete(e.code)
   for(const close of document.querySelectorAll('.close'))close.onclick=()=>close.closest('dialog').close()
   for(const dialog of document.querySelectorAll('dialog')){
-    dialog.addEventListener('focusin',clear)
-    dialog.addEventListener('close',()=>view.focus())
+    dialog.addEventListener('focusin',()=>{
+      if(locked())resumeLook=true
+      clear()
+    })
+    dialog.addEventListener('close',()=>{
+      if($('dialog[open]'))return
+      view.focus()
+      if(resumeLook)capture()
+      resumeLook=false
+    })
     dialog.addEventListener('click',e=>{
       if(e.target!==dialog)return
       const r=dialog.getBoundingClientRect()
@@ -103,17 +128,24 @@ export function controls(player,motion,cycle,board,sound) {
     }catch{message('Fullscreen is unavailable here')}
   }
   document.onfullscreenchange=()=>fullscreen.setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen')
-  const pointers=new Map()
+  function look(dx,dy){
+    player.yaw+=dx*.005
+    input.pitch=clamp(input.pitch+dy*.004,-.18,1.18)
+  }
+  view.onmousemove=e=>{
+    if(locked())look(e.movementX,e.movementY)
+  }
   view.onpointerdown=e=>{
+    if(locked())return
     view.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId,[e.clientX,e.clientY])
+    if(e.pointerType==='mouse'&&e.button===0)capture()
   }
   view.onpointermove=e=>{
     const origin=pointers.get(e.pointerId)
-    if(!origin)return
+    if(!origin||locked())return
     if(pointers.size===1) {
-      player.yaw+=(e.clientX-origin[0])*.005
-      input.pitch=clamp(input.pitch+(e.clientY-origin[1])*.004,-.18,1.18)
+      look(e.clientX-origin[0],e.clientY-origin[1])
     } else {
       const [x,y]=[...pointers.values()].find(p=>p!==origin)
       input.distance=clamp(input.distance+(Math.hypot(origin[0]-x,origin[1]-y)-Math.hypot(e.clientX-x,e.clientY-y))*.04,3.2,15)

@@ -66,7 +66,7 @@ export function addStreets(roads, group, trees, blocked, obstacles, elevation) {
     frame.rotation.z = Math.atan((elevation(a+dx,b+dz)-elevation(a-dx,b-dz))*.5)
     frame.rotation.x = Math.atan((elevation(a+dz,b-dx)-elevation(a-dz,b+dx))*.5)
     frame.updateMatrix()
-    obstacles.push([a,b,.87])
+    obstacles.push([a,b,.87,2.05,dx,dz])
     add(body, color, 0,0,0)
     add(cabin, glass, 0,0,0)
     add(roof, color, 0,0,0)
@@ -95,7 +95,8 @@ export function addStreets(roads, group, trees, blocked, obstacles, elevation) {
         add(round, chrome, x,.30,s*.874, .083,.015,.083, Math.PI/2)
         if (s === 1) {
           point.set(x,0,0).applyMatrix4(frame.matrix)
-          obstacles.push([point.x, point.z, .86])
+          // The road layout and traffic route checks also sample the ends of parked cars.
+          obstacles.push([point.x, point.z, .74])
         }
       }
     }

@@ -11,7 +11,8 @@ canvas{display:block;touch-action:none}
 .icons{position:absolute;width:0;height:0}
 #view,#hud,#loading{position:fixed;inset:0;width:100%;height:100%}
 #view{cursor:grab;outline:none}
-#view:active,#atlas canvas:active,.preview canvas:active{cursor:grabbing}
+#view:active{cursor:none}
+#atlas canvas:active,.preview canvas:active{cursor:grabbing}
 #hud{pointer-events:none;--mini:clamp(162px,14vw,214px)}
 #hud :is(button,a,#stick){pointer-events:auto}
 #loading{display:grid;place-items:center;z-index:3;background:#18242b;color:var(--gold);font-weight:600;padding:24px;text-align:center}
@@ -173,9 +174,11 @@ input{accent-color:var(--gold);width:17px;height:17px;margin:0}
 #filters{position:absolute;top:16px;left:16px;display:flex;gap:3px;padding:4px;border:var(--line);border-radius:15px;background:var(--glass);backdrop-filter:blur(10px);box-shadow:0 3px 12px #162d3829}
 #filters button{transition:transform .15s;min-height:34px;border:none;font-size:13px;gap:7px}
 #filters button:not(:first-child)::before{content:"";width:8px;height:8px;border-radius:50%;background:#78dfc9}
-#filters button:last-child::before{background:#ffaa7c}
+#filters button:nth-child(3)::before{background:#ffaa7c}
+#filters button:last-child::before{background:var(--gold)}
 #filters button[aria-pressed=true]::before{background:#00655f}
-#filters button:last-child[aria-pressed=true]::before{background:#a23c17}
+#filters button:nth-child(3)[aria-pressed=true]::before{background:#a23c17}
+#filters button:last-child[aria-pressed=true]::before{background:#774a0f}
 @media(max-width:660px),(max-height:550px){
   #filters{top:9px;left:9px;gap:2px;padding:3px;border-radius:13px}
   #filters button{font-size:12px;gap:5px;padding:0 9px}
@@ -193,6 +196,9 @@ input{accent-color:var(--gold);width:17px;height:17px;margin:0}
 }
 
 #sound{position:absolute;top:calc(var(--pad) + 58px);right:var(--pad)}
+#wallet{position:absolute;right:calc(var(--pad) + 116px);top:calc(var(--pad) + 58px);height:48px;border-radius:14px;padding:0 14px;gap:8px;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+#wallet span{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;font:bold 16px/1 sans-serif;color:#774006;background:linear-gradient(140deg,#fff8a7,#ffb631);box-shadow:inset 0 0 0 2px #ffe287,inset 0 0 0 3px #e69820,0 2px 0 #a65b10}
+#wallet output{color:white}
 #board{position:absolute;bottom:calc(var(--pad) + var(--mini) + 28px);left:var(--pad);border-radius:14px;height:46px;padding:0 13px;font-size:14px;border-color:#ffcf5b88}
 #board svg,#board kbd,#sound[aria-pressed=true]{color:var(--gold)}
 #arrival{position:fixed;inset:0;background:linear-gradient(transparent 55%,#061219a1);border-block:7vh solid #0a1116;cursor:pointer}
@@ -246,13 +252,18 @@ input{accent-color:var(--gold);width:17px;height:17px;margin:0}
 #resume{min-height:41px;min-width:98px}
 @media(pointer:coarse),(max-width:660px){
   #settingsButton{top:calc(var(--pad) + 52px);right:calc(var(--pad) + 50px);width:42px;height:42px}
+  #wallet{top:calc(var(--pad) + 52px);right:calc(var(--pad) + 100px);height:42px;font-size:13px;padding:0 10px}
 }
 @media(max-width:490px){
+  #wallet{right:calc(var(--pad) + 50px);height:36px;gap:5px}
+  #wallet span{width:20px;height:20px;font-size:14px}
+  #filters button{padding:0 7px}
+  #filters button:not(:last-child)::before{display:none}
   #settingsButton{right:var(--pad);top:calc(var(--pad) + 100px)}
   #board{top:calc(var(--pad) + 151px)}
   #settings section{padding-inline:14px}
   .segments span{font-size:13px;gap:4px}
 }
 @media(max-height:520px) and (min-width:491px) and (pointer:coarse){
-  #board{right:calc(var(--pad) + 100px)}
+  #board{right:calc(var(--pad) + 230px)}
 }
