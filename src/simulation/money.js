@@ -86,14 +86,18 @@ export function createWallet(city,storage){
     places.length=left
   }
   load()
-  function collect(place){
+  function collect(player,speed){
+    // Fast travel can land on a coin without any movement through the world.
+    if(!(speed>0))return
+    const place=nearby(player)
+    if(!place)return
     load()
     const at=places.indexOf(place)
     if(at<0)return false
     places.splice(at,1)
     claimed.add(id(place))
     try{storage.setItem(key,JSON.stringify([...claimed]))}catch{}
-    return true
+    return place
   }
   function nearby({x,z,boating}){
     if(!boating)return around(x,z,2.2).find(([,a,b])=>(x-a)**2+(z-b)**2<2.2**2)

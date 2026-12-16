@@ -197,14 +197,6 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
   const [west,north,east,south]=data.bounds
   let x,z,scale,home,press,selected,house,goal
   let lastX,lastZ,lastYaw
-  function collect(place){
-    const added=wallet.collect(place)
-    balance()
-    lastX=undefined
-    if(!added)return 'Already collected'
-    sound.collect()
-    return '+'+rupees(place[4])+' · Wallet '+rupees(wallet.balance)
-  }
   const labels=[]
   const dist=([,a,b])=>(player.x-a)**2+(player.z-b)**2
   const px=(a,b)=>[atlas.width/2+(a-x)*scale,atlas.height/2+(b-z)*scale]
@@ -382,16 +374,15 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
     x=(Math.min(...a)+Math.max(...a))*.5
     z=(Math.min(...b)+Math.max(...b))*.5+(bottom-top)/(2*scale)
   }
-  function fitMoney(cx=player.x,cz=player.z){
+  function fitMoney(){
     if(!money.length)return
-    const local=wallet.around(cx,cz,200)
-    const dist=p=>(p[1]-cx)**2+(p[2]-cz)**2
+    const local=wallet.around(player.x,player.z,200)
     const nearest=(local.length?local:money).reduce((a,b)=>dist(a)<dist(b)?a:b)
     const d=Math.sqrt(dist(nearest))
     scale=clamp(72/d,3,12)
     const near=d*scale<Math.min(atlas.width,atlas.height)*.3
-    x=near?cx:nearest[1]
-    z=near?cz:nearest[2]
+    x=near?player.x:nearest[1]
+    z=near?player.z:nearest[2]
   }
   function setFilter(type){
     filter=type
@@ -417,9 +408,8 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
     query.value=''
     card.hidden=true
     selected=house=null
-    $('#visit').textContent='Visit'
     if(filter==='money'){
-      hint.textContent=money.length?'Select a gold pin to collect · '+remaining()+' · Wallet '+rupees(wallet.balance):
+      hint.textContent=money.length?'Walk or ride through coins to collect · '+remaining():
         'All coins collected · Wallet '+rupees(wallet.balance)
       return
     }
@@ -441,13 +431,13 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
     reset()
     query.blur()
     const [,a,b,type,aliases='']=place
+    $('#visit').hidden=type==='money'
     if(type==='money'){
       selected=place
       x=a;z=b;scale=Math.max(1.5,scale)
       $('#chosen').textContent=place[0]
-      $('#details').textContent=distance(Math.hypot(a-player.x,b-player.z))+' from you'
+      $('#details').textContent=rupees(place[4])+' · '+distance(Math.hypot(a-player.x,b-player.z))+' from you'
       $('#coords').textContent=coordinates(a,b)
-      $('#visit').textContent='Collect '+rupees(place[4])
       card.hidden=false
       draw()
       return
@@ -486,15 +476,7 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
     hint.textContent='No clear approach found. Select a nearby path.'
   }
   $('#visit').onclick=()=>{
-    if(selected[3]!=='money')return go(selected)
-    const note=collect(selected)
-    reset()
-    if(money.length)hint.textContent=note+' · '+remaining()
-    draw()
-    if(money.length&&!labels.some(p=>p.place?.[3]==='money')){
-      fitMoney(x,z)
-      draw()
-    }
+    if(selected&&selected[3]!=='money')go(selected)
   }
   $('#dismiss').onclick=()=>{reset();draw()}
   const matches=[]
@@ -628,15 +610,18 @@ export function setupMap(city,player,travel,grid,wallet,sound) {
   $('#mini').onclick=$('#mapButton').onclick=()=>open()
   $('#wallet').onclick=()=>open('money')
   const districts=[...landmarks.filter(p=>p!==dockStop&&p[0]!=='Phewa Lake'),...localities]
-  return ()=>{
+  return pickup=>{
+    if(pickup!==undefined){
+      balance()
+      if(pickup)sound.collect()
+      message(pickup?'+'+rupees(pickup[4])+' · Wallet '+rupees(wallet.balance):'Already collected')
+    }
     if(lastX===player.x&&lastZ===player.z&&lastYaw===player.yaw)return
     const moved=lastX!==player.x||lastZ!==player.z
     lastX=player.x;lastZ=player.z;lastYaw=player.yaw
     compass(player.yaw)
     const roads=raster(mini,player.x,player.z,.68)
     if(moved){
-      const pickup=wallet.nearby(player)
-      if(pickup)message(collect(pickup))
       const closest=districts.reduce((a,b)=>dist(a)<dist(b)?a:b)
       const here=onDock(player.x,player.z)?dockStop:goal&&goal[0]!==dockStop[0]&&dist(goal)<120**2?goal:closest
       $('#district').textContent=player.boating?'Phewa Lake':dist(here)<1400**2?here[0]:'Pokhara'

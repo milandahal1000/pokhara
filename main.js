@@ -283,7 +283,7 @@ async function main(){
     for(const site of city.falls.sites)nearestFall=Math.min(nearestFall,Math.hypot(site.x-x,site.z-z))
     sound.update(dt,player,motion,speed,nearestFall)
     sky.update(renderer,camera,time,player.boating?avatar.group:null,motion.speed)
-    hud()
+    hud(wallet.collect(player,speed))
     coins(time,player)
     render(scene)
   }

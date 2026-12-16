@@ -80,7 +80,7 @@ Save your edits and refresh the browser to see changes. Press **Ctrl+C** in the 
 | Brake while riding | Hold Space | Hold the brake button |
 | Look around | Click the scene, then move the mouse, or turn with Q and E | Drag the scene |
 | Release the cursor | Esc, or open settings, map or character editor | Touch controls stay available |
-| Find and collect money | M → Money, or select the wallet | Tap the wallet or walk through a coin |
+| Find coins | M → Money, or select the wallet | Tap the wallet |
 | Zoom | Mouse wheel | Pinch |
 | Customize | C or Character | Person icon |
 | Travel | M or the minimap | Map icon or minimap |
@@ -100,7 +100,7 @@ Pokhara has 39,849 coins. The original 32 locations award 50, 100 or 200 in-game
 
 Start at Lakeside and follow the promenade straight ahead. The first coin is about 8 metres away, with five more at 10-metre intervals. Turn around for another five in the other direction. The minimap shows nearby coins as gold dots.
 
-Press **M → Money** or select your wallet to see coins around you. Select a gold **Rs** pin or search by street or landmark, then choose **Collect**. This keeps you in your current location. Zoom in to separate nearby pins. Each coin can be collected once, shared between the map and the 3D world.
+Press **M → Money** or select your wallet to see coins around you. Select a gold **Rs** pin or search by street or landmark to see a coin’s value and distance. Map selections and fast travel never award money. Walk or ride through the coin in the 3D world to collect it once.
 
 The browser saves your progress locally when storage is available. The offline file and the local server have separate saves. Changing browsers, server ports or file paths can start a fresh wallet.
 
